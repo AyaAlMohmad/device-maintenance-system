@@ -1,0 +1,34 @@
+<?php
+
+namespace App\Notifications;
+
+use App\Models\Device;
+use Illuminate\Notifications\Notification;
+
+class DeviceReplacementReminder extends Notification
+{
+    public function __construct(public Device $device) {}
+
+    /**
+     * @return list<string>
+     */
+    public function via(object $notifiable): array
+    {
+        return ['database'];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(object $notifiable): array
+    {
+        return [
+            'device_id' => $this->device->id,
+            'message' => __('messages.notification.device_replacement', [
+                'device' => $this->device->name,
+                'date' => $this->device->retires_on->toDateString(),
+            ]),
+            'url' => route('devices.show', $this->device, false),
+        ];
+    }
+}
