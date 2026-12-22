@@ -1,56 +1,56 @@
-# نظام إدارة ومراقبة وصيانة ومعايرة الأجهزة
+# Device Maintenance System
 
-نظام ويب لإدارة الأجهزة في مخابر وقاعات معهد تقانة الحاسوب – حمص، ومتابعة حالتها الفنية وأعطالها وصيانتها الدورية ومعايرتها. مبني بإطار Laravel 13 وPHP 8.3 وقاعدة بيانات MySQL.
+A web system for managing, monitoring, maintaining and calibrating the devices in the labs and rooms of the Computer Technology Institute in Homs. Built with Laravel 13, PHP 8.3 and MySQL.
 
-## الميزات
+## Features
 
-- **الأجهزة والمخابر:** قاعدة بيانات مركزية للأجهزة ومواصفاتها وحالتها (تعمل، معطلة، قيد الصيانة، خارج الخدمة)، مرتبطة بالمخابر ومشرفيها. تتحدث حالة الجهاز تلقائياً من أعطاله المفتوحة.
-- **الأعطال:** تسجيل العطل مع نوعه ودرجة خطورته (منخفضة إلى حرجة)، وإسناده لفني ومتابعة حالته حتى الإصلاح.
-- **الصيانة الدورية والمعايرة:** جدولة الصيانة والمعايرة بتواريخ وفترات تكرار، وعند الإنجاز يُجدول الموعد التالي تلقائياً. تُسجَّل نتيجة المعايرة (ناجحة، تمت المعايرة والضبط، فاشلة) والتكلفة والملاحظات.
-- **العمر التشغيلي:** تحديد العمر المتوقع لكل جهاز، وحساب تاريخ انتهائه والعمر المتبقي ونسبة المستهلك، مع تنبيه عند الحاجة للاستبدال.
-- **التنبيهات:** أمر مجدول يومياً يرسل تنبيهات بمواعيد الصيانة والمعايرة القادمة والمتأخرة والأجهزة القريبة من نهاية عمرها.
-- **التعليقات:** تواصل بين المخبريين والإداريين عبر تعليقات على الأعطال وعمليات الصيانة، مع تنبيه المعنيين.
-- **لوحة التحكم والتقارير:** إحصائيات عامة، وتقارير للإداريين والمشرفين عن الأجهزة والأعطال وتكاليف الصيانة ونتائج المعايرة والأجهزة المقترب استبدالها.
-- **الأدوار والصلاحيات:** مدير، مشرف مخبر، فني صيانة، وتُعرَّف الصلاحيات في `app/Policies`.
-- **اللغات:** العربية (افتراضية) والإنجليزية، وتبديلها عبر `GET /locale/{ar|en}`.
+- **Devices and labs:** a central database of devices, their specifications and their status (working, faulty, under maintenance, out of service), linked to labs and their supervisors. A device's status updates automatically from its open faults.
+- **Faults:** report a fault with its type and severity (low to critical), assign it to a technician and follow it until it is repaired.
+- **Preventive maintenance and calibration:** schedule maintenance and calibration with dates and repeat intervals. Completing a periodic job schedules the next one automatically. Calibration results (passed, adjusted, failed), cost and notes are recorded.
+- **Operational lifetime:** set the expected lifetime of each device; the system calculates its retirement date, remaining life and the share of life already used, and flags devices that need replacing.
+- **Reminders:** a scheduled command sends daily notifications for upcoming and overdue maintenance and calibration, and for devices nearing the end of their life.
+- **Comments:** lab staff and administrators can discuss faults and maintenance jobs through comments, and the people involved are notified.
+- **Dashboard and reports:** overall statistics, plus reports for administrators and supervisors on devices, faults, maintenance costs, calibration results and devices due for replacement.
+- **Roles and permissions:** administrator, lab supervisor and maintenance technician. Permissions are defined in `app/Policies`.
+- **Languages:** Arabic (default) and English, switched with `GET /locale/{ar|en}`.
 
-## التشغيل محلياً
+## Local setup
 
 ```bash
 composer install
 cp .env.example .env
 php artisan key:generate
-# اضبط إعدادات قاعدة البيانات في .env ثم:
+# set the database settings in .env, then:
 php artisan migrate --seed
 npm install && npm run build
 php artisan serve
 ```
 
-الحسابات التجريبية (كلمة المرور `password`):
+Demo accounts (password: `password`):
 
-| الدور | البريد |
+| Role | Email |
 | --- | --- |
-| مدير | `admin@example.com` |
-| مشرف مخبر | `supervisor@example.com` |
-| فني صيانة | `technician@example.com` |
+| Administrator | `admin@example.com` |
+| Lab supervisor | `supervisor@example.com` |
+| Maintenance technician | `technician@example.com` |
 
-لإعادة تهيئة قاعدة البيانات مع البيانات التجريبية: `php artisan migrate:fresh --seed`.
+Reset the database with demo data: `php artisan migrate:fresh --seed`.
 
-## التنبيهات المجدولة
+## Scheduled reminders
 
-يعمل الأمر `php artisan app:send-reminders` يومياً الساعة 7 صباحاً عبر المجدول. لتفعيله على الخادم أضف إلى cron:
+`php artisan app:send-reminders` runs every day at 07:00 through the Laravel scheduler. On a server, enable the scheduler with this cron entry:
 
 ```
 * * * * * cd /path-to-project && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-## الاختبارات
+## Tests
 
 ```bash
 php artisan test --compact
 vendor/bin/pint --format agent
 ```
 
-## ملاحظة حول الواجهات
+## About the views
 
-المتحكمات تعيد أسماء قوالب Blade (مثل `dashboard` و`devices.index` و`reports.index`)، وتُسلَّم القوالب بشكل منفصل تحت `resources/views`. جدول القوالب ومتغيراتها موجود في `AGENTS.md`.
+The controllers return Blade view names (such as `dashboard`, `devices.index` and `reports.index`). The templates are delivered separately under `resources/views`. The list of views and their variables is in `AGENTS.md`.
