@@ -5,10 +5,13 @@ namespace App\Actions;
 use App\Enums\DeviceStatus;
 use App\Models\Fault;
 use App\Models\User;
+use App\Notifications\EventNotifier;
 use Illuminate\Support\Facades\DB;
 
 class ReportFault
 {
+    public function __construct(private EventNotifier $notifier) {}
+
     /**
      * Record a new fault and flag its device as faulty.
      *
@@ -16,7 +19,7 @@ class ReportFault
      */
     public function handle(User $reporter, array $data): Fault
     {
-        return DB::transaction(function () use ($reporter, $data): Fault {
+        $fault = DB::transaction(function () use ($reporter, $data): Fault {
             $fault = $reporter->reportedFaults()->create($data);
 
             if ($fault->device->status === DeviceStatus::Working) {
@@ -25,5 +28,9 @@ class ReportFault
 
             return $fault;
         });
+
+        $this->notifier->faultReported($fault, $reporter);
+
+        return $fault;
     }
 }

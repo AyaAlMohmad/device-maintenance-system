@@ -5,17 +5,18 @@ namespace App\Http\Controllers;
 use App\Http\Requests\FaultTypeRequest;
 use App\Models\FaultType;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class FaultTypeController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         Gate::authorize('viewAny', FaultType::class);
 
         return view('fault-types.index', [
-            'faultTypes' => FaultType::withCount('faults')->orderBy('name')->paginate(15),
+            'faultTypes' => FaultType::withCount(['faults' => fn ($query) => $query->visibleTo($request->user())])->orderBy('name')->paginate(15),
         ]);
     }
 

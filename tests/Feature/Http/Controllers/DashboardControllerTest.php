@@ -26,7 +26,7 @@ class DashboardControllerTest extends TestCase
         Maintenance::factory()->for($working)->create();
         Maintenance::factory()->for($working)->create(['scheduled_date' => today()->addDays(30)]);
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->admin()->create())
             ->get(route('dashboard'))
             ->assertOk()
             ->assertViewIs('dashboard')
@@ -47,7 +47,7 @@ class DashboardControllerTest extends TestCase
         $device = Device::factory()->create(['purchase_date' => today()->subYears(5), 'expected_lifetime_years' => 5]);
         Maintenance::factory()->for($device)->calibration()->create();
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->admin()->create())
             ->get(route('dashboard'))
             ->assertViewHas('stats', fn (array $stats): bool => $stats['upcoming_calibrations'] === 1 && $stats['devices_nearing_end_of_life'] === 1)
             ->assertViewHas('devicesNearingEndOfLife', fn ($devices): bool => $devices->sole()->is($device))
@@ -64,5 +64,14 @@ class DashboardControllerTest extends TestCase
         $this->actingAs($technician)
             ->get(route('dashboard'))
             ->assertViewHas('assignedFaults', fn ($faults): bool => $faults->sole()->is($mine));
+    }
+
+    public function test_dashboard_lists_the_five_most_recently_added_devices(): void
+    {
+        $devices = Device::factory()->count(6)->create();
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->get(route('dashboard'))
+            ->assertViewHas('recentDevices', fn ($recent): bool => $recent->pluck('id')->all() === $devices->pluck('id')->reverse()->take(5)->values()->all());
     }
 }

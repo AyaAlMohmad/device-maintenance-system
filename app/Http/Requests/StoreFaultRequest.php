@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\FaultSeverity;
+use App\Models\Device;
 use App\Models\Fault;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -26,7 +27,7 @@ class StoreFaultRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'device_id' => ['required', Rule::exists('devices', 'id')],
+            'device_id' => ['required', Rule::in(Device::visibleTo($this->user())->pluck('id'))],
             'fault_type_id' => ['required', Rule::exists('fault_types', 'id')],
             'description' => ['required', 'string', 'max:2000'],
             'severity' => ['required', Rule::enum(FaultSeverity::class)],

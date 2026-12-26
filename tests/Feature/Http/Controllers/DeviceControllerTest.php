@@ -6,6 +6,7 @@ use App\Enums\DeviceStatus;
 use App\Enums\DeviceType;
 use App\Models\Device;
 use App\Models\Lab;
+use App\Models\Maintenance;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -20,7 +21,7 @@ class DeviceControllerTest extends TestCase
         $faulty = Device::factory()->withStatus(DeviceStatus::Faulty)->create();
         Device::factory()->create();
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->admin()->create())
             ->get(route('devices.index', ['status' => DeviceStatus::Faulty->value]))
             ->assertOk()
             ->assertViewIs('devices.index')
@@ -33,7 +34,7 @@ class DeviceControllerTest extends TestCase
         $bySerial = Device::factory()->create(['serial_number' => 'RECEPTION-77']);
         Device::factory()->create(['name' => 'Printer', 'serial_number' => 'XYZ-1']);
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->admin()->create())
             ->get(route('devices.index', ['search' => 'reception']))
             ->assertViewHas('devices', fn ($devices): bool => $devices->pluck('id')->sort()->values()->all() === [$byName->id, $bySerial->id]);
     }
@@ -136,14 +137,19 @@ class DeviceControllerTest extends TestCase
         $this->assertSame(DeviceStatus::OutOfService, $device->status);
     }
 
-    public function test_supervisor_is_forbidden_from_deleting_devices(): void
+    public function test_supervisor_deletes_only_devices_without_history(): void
     {
         $supervisor = User::factory()->supervisor()->create();
-        $device = Device::factory()->for(Lab::factory()->for($supervisor, 'supervisor'))->create();
+        $lab = Lab::factory()->for($supervisor, 'supervisor')->create();
+        $unused = Device::factory()->for($lab)->create();
+        $used = Device::factory()->for($lab)->create();
+        Maintenance::factory()->for($used)->create();
 
-        $this->actingAs($supervisor)->delete(route('devices.destroy', $device))->assertForbidden();
+        $this->actingAs($supervisor)->delete(route('devices.destroy', $used))->assertForbidden();
+        $this->delete(route('devices.destroy', $unused))->assertRedirect(route('devices.index'));
 
-        $this->assertModelExists($device);
+        $this->assertModelExists($used);
+        $this->assertModelMissing($unused);
     }
 
     public function test_admin_deletes_a_device(): void
@@ -155,6 +161,15 @@ class DeviceControllerTest extends TestCase
             ->assertRedirect(route('devices.index'));
 
         $this->assertModelMissing($device);
+    }
+
+    public function test_admin_adds_a_measurement_device(): void
+    {
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('devices.store'), $this->payload(Lab::factory()->create(), ['type' => DeviceType::Measurement->value]))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(DeviceType::Measurement, Device::sole()->type);
     }
 
     /**

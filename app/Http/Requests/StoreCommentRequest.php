@@ -13,7 +13,7 @@ class StoreCommentRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()->can('create', Comment::class);
+        return $this->user()->can('create', [Comment::class, $this->route('fault') ?? $this->route('maintenance')]);
     }
 
     /**

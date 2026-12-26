@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CalibrationResult;
+use App\Enums\MaintenanceCategory;
 use App\Enums\MaintenanceStatus;
 use App\Enums\MaintenanceType;
 use Database\Factories\MaintenanceFactory;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
-#[Fillable(['device_id', 'technician_id', 'type', 'title', 'description', 'scheduled_date', 'interval_days', 'status', 'completed_at', 'result', 'cost', 'notes'])]
+#[Fillable(['device_id', 'technician_id', 'type', 'category', 'title', 'description', 'scheduled_date', 'interval_days', 'status', 'completed_at', 'result', 'performed_by', 'cost', 'notes'])]
 class Maintenance extends Model
 {
     /** @use HasFactory<MaintenanceFactory> */
@@ -51,7 +52,23 @@ class Maintenance extends Model
      */
     public function comments(): MorphMany
     {
-        return $this->morphMany(Comment::class, 'commentable')->oldest()->oldest('id');
+        return $this->morphMany(Comment::class, 'commentable')->chaperone('commentable')->oldest()->oldest('id');
+    }
+
+    /**
+     * Drop the details that do not apply to the maintenance's type.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Maintenance $maintenance): void {
+            if ($maintenance->type !== MaintenanceType::Preventive) {
+                $maintenance->category = null;
+            }
+
+            if (! $maintenance->isCalibration()) {
+                $maintenance->performed_by = null;
+            }
+        });
     }
 
     public function isCalibration(): bool
@@ -61,29 +78,29 @@ class Maintenance extends Model
 
     public function isOverdue(): bool
     {
-        return $this->status === MaintenanceStatus::Scheduled && $this->scheduled_date->lt(today());
+        return $this->status->isOpen() && $this->scheduled_date->lt(today());
     }
 
     /**
-     * Limit the query to scheduled maintenances whose date has passed.
+     * Limit the query to unfinished maintenances whose date has passed.
      *
      * @param  Builder<Maintenance>  $query
      */
     #[Scope]
     protected function overdue(Builder $query): void
     {
-        $query->where('status', MaintenanceStatus::Scheduled)->whereDate('scheduled_date', '<', today());
+        $query->whereIn('status', MaintenanceStatus::open())->whereDate('scheduled_date', '<', today());
     }
 
     /**
-     * Limit the query to scheduled maintenances due within the given number of days.
+     * Limit the query to unfinished maintenances due within the given number of days.
      *
      * @param  Builder<Maintenance>  $query
      */
     #[Scope]
     protected function upcoming(Builder $query, int $days = 7): void
     {
-        $query->where('status', MaintenanceStatus::Scheduled)
+        $query->whereIn('status', MaintenanceStatus::open())
             ->whereDate('scheduled_date', '>=', today())
             ->whereDate('scheduled_date', '<=', today()->addDays($days));
     }
@@ -105,6 +122,41 @@ class Maintenance extends Model
     }
 
     /**
+     * Whether the user may see the maintenance; the same rule as the `visibleTo` scope.
+     *
+     * Technicians see only the work assigned to them. Others see the work of their labs.
+     */
+    public function isVisibleTo(User $user): bool
+    {
+        if ($user->isTechnician()) {
+            return $this->technician_id === $user->id;
+        }
+
+        return $user->isAdmin() || $user->canAccessLab($this->device->lab_id);
+    }
+
+    /**
+     * Limit the query to the maintenances the user may see.
+     *
+     * @param  Builder<Maintenance>  $query
+     */
+    #[Scope]
+    protected function visibleTo(Builder $query, User $user): void
+    {
+        if ($user->isTechnician()) {
+            $query->where('technician_id', $user->id);
+
+            return;
+        }
+
+        $labIds = $user->accessibleLabIds();
+
+        if ($labIds !== null) {
+            $query->whereHas('device', fn (Builder $query) => $query->whereIn('lab_id', $labIds));
+        }
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -112,10 +164,13 @@ class Maintenance extends Model
     protected function casts(): array
     {
         return [
+            'device_id' => 'integer',
+            'technician_id' => 'integer',
             'scheduled_date' => 'date',
             'completed_at' => 'datetime',
             'status' => MaintenanceStatus::class,
             'type' => MaintenanceType::class,
+            'category' => MaintenanceCategory::class,
             'result' => CalibrationResult::class,
             'cost' => 'decimal:2',
         ];

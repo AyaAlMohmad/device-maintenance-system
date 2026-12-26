@@ -54,6 +54,54 @@ class Device extends Model
     }
 
     /**
+     * Whether the user may see the device; the same rule as the `visibleTo` scope.
+     *
+     * Besides the devices of their labs, technicians see those they have a fault or
+     * maintenance assigned to them on, whatever its status.
+     */
+    public function isVisibleTo(User $user): bool
+    {
+        return $user->canAccessLab($this->lab_id)
+            || ($user->isTechnician() && (
+                $this->faults()->where('assigned_to', $user->id)->exists()
+                || $this->maintenances()->where('technician_id', $user->id)->exists()
+            ));
+    }
+
+    /**
+     * Limit the query to the devices the user may see.
+     *
+     * @param  Builder<Device>  $query
+     * @param  int|null  $keepId  A device to include regardless, such as the one already chosen.
+     */
+    #[Scope]
+    protected function visibleTo(Builder $query, User $user, ?int $keepId = null): void
+    {
+        $labIds = $user->accessibleLabIds();
+
+        if ($labIds === null) {
+            return;
+        }
+
+        $query->where(fn (Builder $query) => $query
+            ->whereIn('lab_id', $labIds)
+            ->orWhere('id', $keepId)
+            ->when($user->isTechnician(), fn (Builder $query) => $query
+                ->orWhereHas('faults', fn (Builder $query) => $query->where('assigned_to', $user->id))
+                ->orWhereHas('maintenances', fn (Builder $query) => $query->where('technician_id', $user->id))));
+    }
+
+    /**
+     * Whether any fault or maintenance was recorded for the device. Lists load
+     * this up front with `withExists(['faults', 'maintenances'])`.
+     */
+    public function hasHistory(): bool
+    {
+        return ($this->faults_exists ?? $this->faults()->exists())
+            || ($this->maintenances_exists ?? $this->maintenances()->exists());
+    }
+
+    /**
      * Keep the retirement date in step with the purchase date and expected lifetime.
      */
     protected static function booted(): void
@@ -92,6 +140,14 @@ class Device extends Model
         $remaining = $this->remainingLifetimeDays();
 
         return $remaining !== null && $remaining <= $withinDays;
+    }
+
+    /**
+     * Get the years the device has been in service, to one decimal.
+     */
+    public function usedLifetimeYears(): ?float
+    {
+        return $this->purchase_date === null ? null : round((float) $this->purchase_date->diffInYears(today()), 1);
     }
 
     /**
@@ -145,6 +201,7 @@ class Device extends Model
     protected function casts(): array
     {
         return [
+            'lab_id' => 'integer',
             'type' => DeviceType::class,
             'status' => DeviceStatus::class,
             'purchase_date' => 'date',

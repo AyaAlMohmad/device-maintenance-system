@@ -16,6 +16,7 @@ return [
     ],
 
     'device_type' => [
+        'measurement' => 'قياس',
         'computer' => 'حاسوب مكتبي',
         'laptop' => 'حاسوب محمول',
         'printer' => 'طابعة',
@@ -39,12 +40,14 @@ return [
     ],
 
     'maintenance_status' => [
+        'in_progress' => 'قيد التنفيذ',
         'scheduled' => 'مجدولة',
         'completed' => 'منجزة',
         'cancelled' => 'ملغاة',
     ],
 
     'maintenance_type' => [
+        'corrective' => 'تصحيح عطل',
         'preventive' => 'صيانة دورية',
         'calibration' => 'معايرة',
     ],
@@ -53,6 +56,19 @@ return [
         'passed' => 'ناجحة',
         'adjusted' => 'تمت المعايرة والضبط',
         'failed' => 'فاشلة',
+    ],
+
+    'maintenance_category' => [
+        'inspection' => 'فحص دوري',
+        'cleaning' => 'تنظيف',
+        'performance_test' => 'اختبار أداء',
+    ],
+
+    'calibration_validity' => [
+        'valid' => 'سارية',
+        'due_soon' => 'قريبة الاستحقاق',
+        'overdue' => 'متأخرة',
+        'unscheduled' => 'غير مجدولة',
     ],
 
 ];

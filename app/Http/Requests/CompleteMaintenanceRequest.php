@@ -26,6 +26,7 @@ class CompleteMaintenanceRequest extends FormRequest
     {
         return [
             'result' => [Rule::requiredIf($this->route('maintenance')->isCalibration()), 'nullable', Rule::enum(CalibrationResult::class)],
+            'performed_by' => ['nullable', 'string', 'max:255'],
             'cost' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ];

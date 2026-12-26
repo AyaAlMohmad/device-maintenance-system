@@ -8,6 +8,7 @@ use App\Enums\FaultStatus;
 use App\Models\Device;
 use App\Models\Fault;
 use App\Models\FaultType;
+use App\Models\Lab;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -21,7 +22,7 @@ class FaultControllerTest extends TestCase
         $inProgress = Fault::factory()->inProgress()->create();
         Fault::factory()->create();
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->admin()->create())
             ->get(route('faults.index', ['status' => FaultStatus::InProgress->value]))
             ->assertOk()
             ->assertViewIs('faults.index')
@@ -31,7 +32,7 @@ class FaultControllerTest extends TestCase
     public function test_reporting_a_fault_records_the_reporter_and_marks_the_device_faulty(): void
     {
         $supervisor = User::factory()->supervisor()->create();
-        $device = Device::factory()->create();
+        $device = Device::factory()->for(Lab::factory()->for($supervisor, 'supervisor'))->create();
         $faultType = FaultType::factory()->create();
 
         $this->actingAs($supervisor)
@@ -59,7 +60,7 @@ class FaultControllerTest extends TestCase
     {
         $device = Device::factory()->withStatus(DeviceStatus::UnderMaintenance)->create();
 
-        $this->actingAs(User::factory()->create())->post(route('faults.store'), [
+        $this->actingAs(User::factory()->admin()->create())->post(route('faults.store'), [
             'device_id' => $device->id,
             'fault_type_id' => FaultType::factory()->create()->id,
             'description' => 'The keyboard is missing keys.',
@@ -78,7 +79,7 @@ class FaultControllerTest extends TestCase
 
     public function test_store_rejects_an_unknown_severity(): void
     {
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->admin()->create())
             ->post(route('faults.store'), [
                 'device_id' => Device::factory()->create()->id,
                 'fault_type_id' => FaultType::factory()->create()->id,
@@ -92,6 +93,7 @@ class FaultControllerTest extends TestCase
     {
         $reporter = User::factory()->supervisor()->create();
         $fault = Fault::factory()->for($reporter, 'reporter')->create();
+        $fault->device->lab->update(['supervisor_id' => $reporter->id]);
 
         $this->actingAs($reporter)
             ->put(route('faults.update', $fault), [
@@ -111,6 +113,7 @@ class FaultControllerTest extends TestCase
     {
         $reporter = User::factory()->supervisor()->create();
         $fault = Fault::factory()->inProgress()->for($reporter, 'reporter')->create();
+        $fault->device->lab->update(['supervisor_id' => $reporter->id]);
 
         $this->actingAs($reporter)
             ->put(route('faults.update', $fault), [
@@ -125,7 +128,7 @@ class FaultControllerTest extends TestCase
     {
         $fault = Fault::factory()->create();
 
-        $this->actingAs(User::factory()->supervisor()->create())
+        $this->actingAs($this->technicianIn($fault->device->lab))
             ->get(route('faults.edit', $fault))
             ->assertForbidden();
     }
@@ -147,10 +150,22 @@ class FaultControllerTest extends TestCase
     {
         $fault = Fault::factory()->create();
 
-        $this->actingAs(User::factory()->technician()->create())
+        $this->actingAs($this->technicianIn($fault->device->lab))
             ->delete(route('faults.destroy', $fault))
             ->assertForbidden();
 
         $this->assertModelExists($fault);
+    }
+
+    public function test_index_counts_faults_by_status_regardless_of_the_filter(): void
+    {
+        Fault::factory()->create();
+        Fault::factory()->inProgress()->create();
+        Fault::factory()->resolved()->count(2)->create();
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->get(route('faults.index', ['status' => FaultStatus::Pending->value]))
+            ->assertViewHas('stats', ['total' => 4, 'pending' => 1, 'in_progress' => 1, 'resolved' => 2, 'unrepairable' => 0])
+            ->assertViewHas('devices', fn ($devices): bool => $devices->count() === 4);
     }
 }

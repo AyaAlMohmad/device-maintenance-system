@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\UserRole;
+use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -20,14 +20,14 @@ class AssignFaultRequest extends FormRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * An empty value removes the current assignment.
+     * An empty value removes the current assignment. Supervisors choose among their own technicians.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
         return [
-            'assigned_to' => ['present', 'nullable', Rule::exists('users', 'id')->where('role', UserRole::Technician)],
+            'assigned_to' => ['present', 'nullable', Rule::in(User::techniciansAssignableBy($this->user())->pluck('id'))],
         ];
     }
 }

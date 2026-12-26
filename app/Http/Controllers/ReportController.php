@@ -32,24 +32,26 @@ class ReportController extends Controller
         $to = ($filters['to'] ?? null) ? today()->parse($filters['to']) : today();
         $from = ($filters['from'] ?? null) ? today()->parse($filters['from']) : $to->copy()->subYear();
 
-        $completedMaintenances = fn () => Maintenance::query()
+        $user = $request->user();
+        $completedMaintenances = fn () => Maintenance::visibleTo($user)
             ->where('status', MaintenanceStatus::Completed)
             ->whereDate('completed_at', '>=', $from)
             ->whereDate('completed_at', '<=', $to);
 
         $inPeriod = fn (Builder $query) => $query->whereDate('created_at', '>=', $from)->whereDate('created_at', '<=', $to);
-        $faults = fn () => Fault::query()->where($inPeriod);
+        $faults = fn () => Fault::visibleTo($user)->where($inPeriod);
+        $visibleInPeriod = fn (Builder $query) => $inPeriod($query)->visibleTo($user);
 
         return view('reports.index', [
             'filters' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
-            'devicesByStatus' => $this->countBy(Device::query(), 'status', DeviceStatus::cases()),
+            'devicesByStatus' => $this->countBy(Device::visibleTo($user), 'status', DeviceStatus::cases()),
             'faultsBySeverity' => $this->countBy($faults(), 'severity', FaultSeverity::cases()),
             'faultsByType' => $faults()->with('faultType:id,name')->get()
                 ->countBy(fn (Fault $fault): string => $fault->faultType->name)
                 ->sortDesc(),
-            'mostFaultyDevices' => Device::query()
-                ->whereHas('faults', $inPeriod)
-                ->withCount(['faults' => $inPeriod])
+            'mostFaultyDevices' => Device::visibleTo($user)
+                ->whereHas('faults', $visibleInPeriod)
+                ->withCount(['faults' => $visibleInPeriod])
                 ->with('lab:id,name')
                 ->orderByDesc('faults_count')
                 ->limit(10)
@@ -62,14 +64,14 @@ class ReportController extends Controller
                 ->groupBy(fn (Maintenance $maintenance): string => $maintenance->completed_at->format('Y-m'))
                 ->map(fn ($group): float => (float) $group->sum('cost'))
                 ->sortKeys(),
-            'completedMaintenances' => $completedMaintenances()->where('type', MaintenanceType::Preventive)->count(),
+            'completedMaintenances' => $completedMaintenances()->where('type', '!=', MaintenanceType::Calibration)->count(),
             'completedCalibrations' => $completedMaintenances()->where('type', MaintenanceType::Calibration)->count(),
             'calibrationsByResult' => $this->countBy(
                 $completedMaintenances()->where('type', MaintenanceType::Calibration),
                 'result',
                 CalibrationResult::cases(),
             ),
-            'devicesNearingEndOfLife' => Device::nearingEndOfLife()->with('lab:id,name')->orderBy('retires_on')->get(),
+            'devicesNearingEndOfLife' => Device::visibleTo($user)->nearingEndOfLife()->with('lab:id,name')->orderBy('retires_on')->get(),
         ]);
     }
 

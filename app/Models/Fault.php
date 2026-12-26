@@ -69,7 +69,7 @@ class Fault extends Model
      */
     public function comments(): MorphMany
     {
-        return $this->morphMany(Comment::class, 'commentable')->oldest()->oldest('id');
+        return $this->morphMany(Comment::class, 'commentable')->chaperone('commentable')->oldest()->oldest('id');
     }
 
     /**
@@ -98,6 +98,51 @@ class Fault extends Model
     }
 
     /**
+     * Whether the user may see the fault; the same rule as the `visibleTo` scope.
+     *
+     * Technicians see the faults assigned to or reported by them, and the
+     * unassigned faults of their labs. Others see the faults of their labs.
+     */
+    public function isVisibleTo(User $user): bool
+    {
+        if (! $user->isTechnician()) {
+            return $user->isAdmin() || $user->canAccessLab($this->device->lab_id);
+        }
+
+        return $this->assigned_to === $user->id
+            || $this->reported_by === $user->id
+            || ($this->assigned_to === null && $user->canAccessLab($this->device->lab_id));
+    }
+
+    /**
+     * Limit the query to the faults the user may see.
+     *
+     * @param  Builder<Fault>  $query
+     */
+    #[Scope]
+    protected function visibleTo(Builder $query, User $user): void
+    {
+        $labIds = $user->accessibleLabIds();
+
+        if ($labIds === null) {
+            return;
+        }
+
+        $inLabs = fn (Builder $query) => $query->whereHas('device', fn (Builder $query) => $query->whereIn('lab_id', $labIds));
+
+        if (! $user->isTechnician()) {
+            $inLabs($query);
+
+            return;
+        }
+
+        $query->where(fn (Builder $query) => $query
+            ->where('assigned_to', $user->id)
+            ->orWhere('reported_by', $user->id)
+            ->orWhere(fn (Builder $query) => $inLabs($query->whereNull('assigned_to'))));
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -105,6 +150,10 @@ class Fault extends Model
     protected function casts(): array
     {
         return [
+            'device_id' => 'integer',
+            'fault_type_id' => 'integer',
+            'reported_by' => 'integer',
+            'assigned_to' => 'integer',
             'severity' => FaultSeverity::class,
             'status' => FaultStatus::class,
             'resolved_at' => 'datetime',

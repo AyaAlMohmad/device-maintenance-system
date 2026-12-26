@@ -4,7 +4,10 @@ namespace Database\Seeders;
 
 use App\Actions\ReportFault;
 use App\Enums\CalibrationResult;
+use App\Enums\DeviceType;
 use App\Enums\FaultSeverity;
+use App\Enums\MaintenanceCategory;
+use App\Enums\MaintenanceType;
 use App\Models\Device;
 use App\Models\FaultType;
 use App\Models\Lab;
@@ -21,11 +24,11 @@ class DatabaseSeeder extends Seeder
      */
     public function run(ReportFault $reportFault): void
     {
-        $this->call(FaultTypeSeeder::class);
+        $this->call([FaultTypeSeeder::class, SettingSeeder::class]);
 
-        User::factory()->admin()->create(['name' => 'مدير النظام', 'email' => 'admin@example.com']);
-        $supervisor = User::factory()->supervisor()->create(['name' => 'مشرف المخبر', 'email' => 'supervisor@example.com']);
-        $technician = User::factory()->technician()->create(['name' => 'فني الصيانة', 'email' => 'technician@example.com']);
+        User::factory()->admin()->create(['name' => 'مدير النظام', 'username' => 'admin', 'email' => 'admin@example.com', 'department' => 'الإدارة']);
+        $supervisor = User::factory()->supervisor()->create(['name' => 'مشرف المخبر', 'username' => 'supervisor', 'email' => 'supervisor@example.com', 'department' => 'مخبر الشبكات']);
+        $technician = User::factory()->managedBy($supervisor)->create(['name' => 'فني الصيانة', 'username' => 'technician', 'email' => 'technician@example.com', 'department' => 'قسم الصيانة']);
 
         $labs = collect(['مخبر الحاسوب 1', 'مخبر الحاسوب 2', 'مخبر الشبكات'])->map(
             fn (string $name, int $index): Lab => Lab::factory()->create([
@@ -36,7 +39,14 @@ class DatabaseSeeder extends Seeder
             ])
         );
 
+        $technician->assignedLabs()->attach($labs->take(2)->pluck('id'));
+
         $devices = $labs->flatMap(fn (Lab $lab) => Device::factory()->count(8)->for($lab)->create());
+
+        $devices->take(-2)->each(fn (Device $device, int $index) => $device->update([
+            'type' => DeviceType::Measurement,
+            'name' => 'جهاز قياس '.($index + 1),
+        ]));
 
         $devices->random(4)->each(fn (Device $device) => $reportFault->handle($supervisor, [
             'device_id' => $device->id,
@@ -48,9 +58,18 @@ class DatabaseSeeder extends Seeder
         $devices->random(5)->each(fn (Device $device) => Maintenance::factory()->recurring(90)->for($device)->create([
             'title' => 'صيانة دورية: تنظيف وفحص عام',
             'description' => null,
+            'category' => MaintenanceCategory::Cleaning,
             'technician_id' => $technician->id,
             'scheduled_date' => today()->addDays(fake()->numberBetween(-5, 20)),
         ]));
+
+        Maintenance::factory()->inProgress()->for($devices->random())->create([
+            'title' => 'استبدال مزود التغذية',
+            'description' => null,
+            'type' => MaintenanceType::Corrective,
+            'technician_id' => $technician->id,
+            'scheduled_date' => today(),
+        ]);
 
         $devices->take(2)->each(fn (Device $device, int $index) => $device->update([
             'purchase_date' => today()->subYears(5)->addDays(30 * ($index + 1)),
@@ -71,12 +90,14 @@ class DatabaseSeeder extends Seeder
             'scheduled_date' => today()->subDays(20),
             'completed_at' => now()->subDays(20),
             'result' => CalibrationResult::Passed,
+            'performed_by' => 'مخبر القياسات',
             'cost' => 1500,
         ]);
 
         Maintenance::factory()->completed()->for($devices->random())->create([
             'title' => 'صيانة دورية: تنظيف وفحص عام',
             'description' => null,
+            'category' => MaintenanceCategory::Inspection,
             'technician_id' => $technician->id,
             'scheduled_date' => today()->subDays(45),
             'completed_at' => now()->subDays(45),

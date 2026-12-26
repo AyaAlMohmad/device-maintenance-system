@@ -24,10 +24,11 @@ class DeviceReplacementReminder extends Notification
     {
         return [
             'device_id' => $this->device->id,
-            'message' => __('messages.notification.device_replacement', [
+            'key' => 'messages.notification.device_replacement',
+            'params' => [
                 'device' => $this->device->name,
                 'date' => $this->device->retires_on->toDateString(),
-            ]),
+            ],
             'url' => route('devices.show', $this->device, false),
         ];
     }

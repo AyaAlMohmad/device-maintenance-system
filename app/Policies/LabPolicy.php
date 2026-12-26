@@ -14,7 +14,7 @@ class LabPolicy
 
     public function view(User $user, Lab $lab): bool
     {
-        return true;
+        return $user->canAccessLab($lab->id);
     }
 
     public function create(User $user): bool
@@ -23,6 +23,14 @@ class LabPolicy
     }
 
     public function update(User $user, Lab $lab): bool
+    {
+        return $user->isAdmin() || ($user->isSupervisor() && $lab->supervisor_id === $user->id);
+    }
+
+    /**
+     * Whether the user may choose which supervisor looks after a lab.
+     */
+    public function assignSupervisor(User $user): bool
     {
         return $user->isAdmin();
     }

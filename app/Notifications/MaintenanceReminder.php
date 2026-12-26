@@ -27,11 +27,12 @@ class MaintenanceReminder extends Notification
         return [
             'maintenance_id' => $this->maintenance->id,
             'device_id' => $this->maintenance->device_id,
-            'message' => __($overdue ? 'messages.notification.maintenance_overdue' : 'messages.notification.maintenance_upcoming', [
-                'type' => $this->maintenance->type->label(),
+            'key' => $overdue ? 'messages.notification.maintenance_overdue' : 'messages.notification.maintenance_upcoming',
+            'params' => [
+                'type' => $this->maintenance->type->value,
                 'device' => $this->maintenance->device->name,
                 'date' => $this->maintenance->scheduled_date->toDateString(),
-            ]),
+            ],
             'url' => route('maintenances.show', $this->maintenance, false),
         ];
     }

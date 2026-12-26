@@ -8,6 +8,7 @@ use App\Models\Fault;
 use App\Models\Maintenance;
 use App\Models\User;
 use App\Notifications\CommentAdded;
+use App\Notifications\NotificationMessage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -24,6 +25,7 @@ class CommentControllerTest extends TestCase
         $technician = User::factory()->technician()->create();
         $bystander = User::factory()->technician()->create();
         $fault = Fault::factory()->assignedTo($technician)->create(['reported_by' => $reporter->id]);
+        $fault->device->lab->update(['supervisor_id' => $reporter->id]);
 
         $this->actingAs($technician)
             ->post(route('faults.comments.store', $fault), ['body' => 'Waiting for a spare part.'])
@@ -52,7 +54,7 @@ class CommentControllerTest extends TestCase
 
         $this->assertSame('Done tomorrow.', $maintenance->comments()->sole()->body);
         $data = $admin->notifications()->sole()->data;
-        $this->assertSame('Sami commented on a maintenance of PC-07.', $data['message']);
+        $this->assertSame('Sami commented on a maintenance of PC-07.', NotificationMessage::render($data));
         $this->assertSame(route('maintenances.show', $maintenance, false), $data['url']);
         $this->assertDatabaseCount('notifications', 1);
     }
@@ -61,7 +63,7 @@ class CommentControllerTest extends TestCase
     {
         $fault = Fault::factory()->create();
 
-        $this->actingAs(User::factory()->create())
+        $this->actingAs(User::factory()->admin()->create())
             ->post(route('faults.comments.store', $fault), ['body' => ''])
             ->assertSessionHasErrors('body');
 
@@ -80,7 +82,7 @@ class CommentControllerTest extends TestCase
     public function test_author_deletes_their_own_comment(): void
     {
         $author = User::factory()->technician()->create();
-        $fault = Fault::factory()->create();
+        $fault = Fault::factory()->assignedTo($author)->create();
         $comment = $this->commentOn($fault, $author);
 
         $this->actingAs($author)
@@ -106,8 +108,10 @@ class CommentControllerTest extends TestCase
     public function test_user_is_forbidden_from_deleting_another_users_comment(): void
     {
         $comment = $this->commentOn(Fault::factory()->create(), User::factory()->create());
+        $supervisor = User::factory()->supervisor()->create();
+        $comment->commentable->device->lab->update(['supervisor_id' => $supervisor->id]);
 
-        $this->actingAs(User::factory()->supervisor()->create())
+        $this->actingAs($supervisor)
             ->delete(route('comments.destroy', $comment))
             ->assertForbidden();
 

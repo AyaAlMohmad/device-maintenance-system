@@ -6,6 +6,7 @@ use App\Models\Device;
 use App\Models\User;
 use App\Notifications\DeviceReplacementReminder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class NotificationControllerTest extends TestCase
@@ -60,6 +61,34 @@ class NotificationControllerTest extends TestCase
             ->assertNotFound();
 
         $this->assertSame(1, $owner->unreadNotifications()->count());
+    }
+
+    public function test_notifications_are_shown_in_the_viewers_language(): void
+    {
+        $user = User::factory()->create();
+        $device = Device::factory()->create(['name' => 'PC-07', 'purchase_date' => '2022-04-01', 'expected_lifetime_years' => 5]);
+        $user->notify(new DeviceReplacementReminder($device));
+
+        $this->actingAs($user)
+            ->withSession(['locale' => 'ar'])
+            ->get(route('notifications.index'))
+            ->assertSee(__('messages.notification.device_replacement', ['device' => 'PC-07', 'date' => '2027-04-01'], 'ar'));
+
+        $this->withSession(['locale' => 'en'])
+            ->get(route('notifications.index'))
+            ->assertSee('PC-07 reaches the end of its expected life on 2027-04-01.');
+    }
+
+    public function test_notifications_stored_as_plain_text_are_still_shown(): void
+    {
+        $user = User::factory()->create();
+        $user->notifications()->create([
+            'id' => Str::uuid()->toString(),
+            'type' => DeviceReplacementReminder::class,
+            'data' => ['message' => 'An old reminder', 'url' => '/devices'],
+        ]);
+
+        $this->actingAs($user)->get(route('notifications.index'))->assertOk()->assertSee('An old reminder');
     }
 
     private function notifiedUser(int $count = 1): User

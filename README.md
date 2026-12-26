@@ -4,15 +4,17 @@ A web system for managing, monitoring, maintaining and calibrating the devices i
 
 ## Features
 
-- **Devices and labs:** a central database of devices, their specifications and their status (working, faulty, under maintenance, out of service), linked to labs and their supervisors. A device's status updates automatically from its open faults.
-- **Faults:** report a fault with its type and severity (low to critical), assign it to a technician and follow it until it is repaired.
-- **Preventive maintenance and calibration:** schedule maintenance and calibration with dates and repeat intervals. Completing a periodic job schedules the next one automatically. Calibration results (passed, adjusted, failed), cost and notes are recorded.
-- **Operational lifetime:** set the expected lifetime of each device; the system calculates its retirement date, remaining life and the share of life already used, and flags devices that need replacing.
-- **Reminders:** a scheduled command sends daily notifications for upcoming and overdue maintenance and calibration, and for devices nearing the end of their life.
-- **Comments:** lab staff and administrators can discuss faults and maintenance jobs through comments, and the people involved are notified.
-- **Dashboard and reports:** overall statistics, plus reports for administrators and supervisors on devices, faults, maintenance costs, calibration results and devices due for replacement.
-- **Roles and permissions:** administrator, lab supervisor and maintenance technician. Permissions are defined in `app/Policies`.
-- **Languages:** Arabic (default) and English, switched with `GET /locale/{ar|en}`.
+- **Devices and labs:** a central database of devices (computers, laptops, printers, projectors, network and measurement equipment), their specifications and status (working, faulty, under maintenance, out of service), linked to labs and their supervisors. A device's status updates automatically from its open faults.
+- **Faults:** report a fault with its type and severity (low to critical), assign it to a technician and follow it until it is repaired. A summary counter and filters (status, severity, device, type, technician) are available on the list.
+- **Maintenance and calibration:** preventive, corrective and calibration jobs with statuses scheduled, in progress, completed and cancelled. Periodic jobs can be scheduled for several devices at once, with a category (inspection, cleaning, performance test) and a repeat interval. Completing a periodic job schedules the next one. Calibrations record the result (passed, adjusted, failed), the performing body and cost, with a validity summary (valid, due soon, overdue).
+- **Operational lifetime:** every device has an expected lifetime; a dedicated page shows purchase year, used and remaining years and a progress indicator, and flags devices that need replacing.
+- **Notifications:** database notifications for every operation (faults, maintenance, comments, accounts, labs and devices), sent to the people concerned along the hierarchy and never to the person who did the action. Daily reminders for due maintenance, calibration and device replacement are sent by `php artisan app:send-reminders`.
+- **Comments:** discuss faults and maintenance jobs; the people involved are notified.
+- **Dashboard and reports:** overall statistics, recent devices and faults, upcoming and overdue maintenance, and reports on devices, faults, maintenance costs and calibration results, scoped to what the user can see.
+- **Roles, hierarchy and data scoping:** administrator, lab supervisor and technician. Administrators see everything. A supervisor sees and manages the labs he supervises and the technicians he creates. A technician sees the devices of the labs assigned to him, the devices he has a fault or maintenance on, and only his own maintenance. Permissions live in `app/Policies`; the full matrix is in `AGENTS.md`.
+- **Accounts:** there is no public registration. Administrators create supervisors and technicians from the Users page, and supervisors create their own technicians. Each user manages their own profile, password and account from "My account". Accounts can be suspended and users can sign in with their email or username.
+- **System settings:** administrators set the institute name, contact email and phone (shown on the login page) and the timezone.
+- **Interface:** Blade views using `public/assets/css/style.css` with a branded login page, Arabic (default, RTL) and English (LTR), switched with `GET /locale/{ar|en}`.
 
 ## Local setup
 
@@ -26,7 +28,7 @@ npm install && npm run build
 php artisan serve
 ```
 
-Demo accounts (password: `password`):
+Demo accounts (password: `password`; the technician belongs to the supervisor and is assigned to labs):
 
 | Role | Email |
 | --- | --- |
@@ -51,6 +53,6 @@ php artisan test --compact
 vendor/bin/pint --format agent
 ```
 
-## About the views
+## Views and conventions
 
-The controllers return Blade view names (such as `dashboard`, `devices.index` and `reports.index`). The templates are delivered separately under `resources/views`. The list of views and their variables is in `AGENTS.md`.
+The Blade templates are in `resources/views` and share the layouts in `resources/views/layouts`. The list of views and their variables, the permission matrix, data scoping rules and notification recipients are documented in `AGENTS.md`.

@@ -17,7 +17,7 @@ class LabControllerTest extends TestCase
         $lab = Lab::factory()->create();
         Device::factory()->count(2)->for($lab)->create();
 
-        $this->actingAs(User::factory()->technician()->create())
+        $this->actingAs(User::factory()->admin()->create())
             ->get(route('labs.index'))
             ->assertOk()
             ->assertViewIs('labs.index')

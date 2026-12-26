@@ -28,10 +28,11 @@ class CommentAdded extends Notification
 
         return [
             'comment_id' => $this->comment->id,
-            'message' => __($isFault ? 'messages.notification.fault_comment' : 'messages.notification.maintenance_comment', [
+            'key' => $isFault ? 'messages.notification.fault_comment' : 'messages.notification.maintenance_comment',
+            'params' => [
                 'user' => $this->comment->user->name,
                 'device' => $commentable->device->name,
-            ]),
+            ],
             'url' => route($isFault ? 'faults.show' : 'maintenances.show', $commentable, false),
         ];
     }

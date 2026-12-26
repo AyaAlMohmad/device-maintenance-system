@@ -3,6 +3,7 @@
 namespace Tests\Feature\Http\Controllers;
 
 use App\Enums\CalibrationResult;
+use App\Enums\MaintenanceCategory;
 use App\Enums\MaintenanceStatus;
 use App\Enums\MaintenanceType;
 use App\Models\Maintenance;
@@ -14,11 +15,12 @@ class MaintenanceCompletionControllerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_completing_a_one_off_maintenance_records_who_did_it_and_schedules_nothing(): void
+    public function test_a_technician_completing_their_one_off_maintenance_schedules_nothing(): void
     {
         $this->freezeSecond();
-        $technician = User::factory()->technician()->create();
         $maintenance = Maintenance::factory()->create();
+        $technician = $this->technicianIn($maintenance->device->lab);
+        $maintenance->update(['technician_id' => $technician->id]);
 
         $this->actingAs($technician)
             ->post(route('maintenances.completion.store', $maintenance), ['notes' => 'Cleaned the fans.'])
@@ -70,7 +72,10 @@ class MaintenanceCompletionControllerTest extends TestCase
     {
         $maintenance = Maintenance::factory()->calibration()->recurring(180)->create();
 
-        $this->actingAs(User::factory()->technician()->create())
+        $technician = $this->technicianIn($maintenance->device->lab);
+        $maintenance->update(['technician_id' => $technician->id]);
+
+        $this->actingAs($technician)
             ->post(route('maintenances.completion.store', $maintenance), ['result' => 'adjusted', 'cost' => '150.50'])
             ->assertSessionHasNoErrors();
 
@@ -116,7 +121,7 @@ class MaintenanceCompletionControllerTest extends TestCase
         $this->assertDatabaseCount('maintenances', 1);
     }
 
-    public function test_supervisor_is_forbidden_from_completing_maintenances(): void
+    public function test_supervisor_is_forbidden_from_completing_maintenances_of_other_labs(): void
     {
         $maintenance = Maintenance::factory()->create();
 
@@ -125,5 +130,31 @@ class MaintenanceCompletionControllerTest extends TestCase
             ->assertForbidden();
 
         $this->assertSame(MaintenanceStatus::Scheduled, $maintenance->refresh()->status);
+    }
+
+    public function test_work_in_progress_can_be_completed_and_recurs_with_its_category(): void
+    {
+        $maintenance = Maintenance::factory()->inProgress()->recurring()->create(['category' => MaintenanceCategory::Cleaning]);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('maintenances.completion.store', $maintenance))
+            ->assertSessionHasNoErrors();
+
+        $next = Maintenance::whereKeyNot($maintenance->id)->sole();
+
+        $this->assertSame(MaintenanceStatus::Completed, $maintenance->refresh()->status);
+        $this->assertSame(MaintenanceStatus::Scheduled, $next->status);
+        $this->assertSame(MaintenanceCategory::Cleaning, $next->category);
+    }
+
+    public function test_completing_a_calibration_records_who_performed_it(): void
+    {
+        $maintenance = Maintenance::factory()->calibration()->create();
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('maintenances.completion.store', $maintenance), ['result' => 'passed', 'performed_by' => 'National lab'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('National lab', $maintenance->refresh()->performed_by);
     }
 }

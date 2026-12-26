@@ -15,7 +15,12 @@ class DashboardController extends Controller
 {
     public function __invoke(Request $request): View
     {
-        $devicesByStatus = Device::query()
+        $user = $request->user();
+        $devices = fn () => Device::visibleTo($user);
+        $faults = fn () => Fault::visibleTo($user);
+        $maintenances = fn () => Maintenance::visibleTo($user);
+
+        $devicesByStatus = $devices()
             ->toBase()
             ->selectRaw('status, count(*) as total')
             ->groupBy('status')
@@ -23,23 +28,24 @@ class DashboardController extends Controller
 
         return view('dashboard', [
             'stats' => [
-                'labs' => Lab::count(),
+                'labs' => Lab::visibleTo($user)->count(),
                 'devices' => $devicesByStatus->sum(),
                 'devices_by_status' => collect(DeviceStatus::cases())
                     ->mapWithKeys(fn (DeviceStatus $status): array => [$status->value => (int) $devicesByStatus->get($status->value, 0)])
                     ->all(),
-                'open_faults' => Fault::open()->count(),
-                'overdue_maintenances' => Maintenance::overdue()->count(),
-                'upcoming_maintenances' => Maintenance::upcoming()->count(),
-                'upcoming_calibrations' => Maintenance::upcoming()->where('type', MaintenanceType::Calibration)->count(),
-                'devices_nearing_end_of_life' => Device::nearingEndOfLife()->count(),
+                'open_faults' => $faults()->open()->count(),
+                'overdue_maintenances' => $maintenances()->overdue()->count(),
+                'upcoming_maintenances' => $maintenances()->upcoming()->count(),
+                'upcoming_calibrations' => $maintenances()->upcoming()->where('type', MaintenanceType::Calibration)->count(),
+                'devices_nearing_end_of_life' => $devices()->nearingEndOfLife()->count(),
             ],
-            'recentFaults' => Fault::with(['device.lab', 'faultType', 'technician'])->latest()->latest('id')->limit(5)->get(),
-            'upcomingMaintenances' => Maintenance::with(['device.lab', 'technician'])->upcoming()->oldest('scheduled_date')->limit(5)->get(),
-            'overdueMaintenances' => Maintenance::with(['device.lab', 'technician'])->overdue()->oldest('scheduled_date')->limit(5)->get(),
-            'assignedFaults' => $request->user()->assignedFaults()->open()->with(['device.lab', 'faultType'])->latest()->get(),
-            'devicesNearingEndOfLife' => Device::nearingEndOfLife()->with('lab')->orderBy('retires_on')->limit(5)->get(),
-            'unreadNotificationsCount' => $request->user()->unreadNotifications()->count(),
+            'recentDevices' => $devices()->with('lab')->latest()->latest('id')->limit(5)->get(),
+            'recentFaults' => $faults()->with(['device.lab', 'faultType', 'technician'])->latest()->latest('id')->limit(5)->get(),
+            'upcomingMaintenances' => $maintenances()->with(['device.lab', 'technician'])->upcoming()->oldest('scheduled_date')->limit(5)->get(),
+            'overdueMaintenances' => $maintenances()->with(['device.lab', 'technician'])->overdue()->oldest('scheduled_date')->limit(5)->get(),
+            'assignedFaults' => $user->assignedFaults()->open()->with(['device.lab', 'faultType', 'technician'])->latest()->get(),
+            'devicesNearingEndOfLife' => $devices()->nearingEndOfLife()->with('lab')->orderBy('retires_on')->limit(5)->get(),
+            'unreadNotificationsCount' => $user->unreadNotifications()->count(),
         ]);
     }
 }

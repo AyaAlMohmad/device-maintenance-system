@@ -16,6 +16,7 @@ return [
     ],
 
     'device_type' => [
+        'measurement' => 'Measurement',
         'computer' => 'Desktop computer',
         'laptop' => 'Laptop',
         'printer' => 'Printer',
@@ -39,12 +40,14 @@ return [
     ],
 
     'maintenance_status' => [
+        'in_progress' => 'In progress',
         'scheduled' => 'Scheduled',
         'completed' => 'Completed',
         'cancelled' => 'Cancelled',
     ],
 
     'maintenance_type' => [
+        'corrective' => 'Corrective (fault repair)',
         'preventive' => 'Preventive maintenance',
         'calibration' => 'Calibration',
     ],
@@ -53,6 +56,19 @@ return [
         'passed' => 'Passed',
         'adjusted' => 'Calibrated and adjusted',
         'failed' => 'Failed',
+    ],
+
+    'maintenance_category' => [
+        'inspection' => 'Periodic inspection',
+        'cleaning' => 'Cleaning',
+        'performance_test' => 'Performance test',
+    ],
+
+    'calibration_validity' => [
+        'valid' => 'Valid',
+        'due_soon' => 'Due soon',
+        'overdue' => 'Overdue',
+        'unscheduled' => 'Not scheduled',
     ],
 
 ];

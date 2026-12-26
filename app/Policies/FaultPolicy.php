@@ -15,7 +15,7 @@ class FaultPolicy
 
     public function view(User $user, Fault $fault): bool
     {
-        return true;
+        return $fault->isVisibleTo($user);
     }
 
     public function create(User $user): bool
@@ -24,26 +24,36 @@ class FaultPolicy
     }
 
     /**
-     * Reporters may correct their own report until someone starts working on it.
+     * Until work starts, supervisors may correct any fault of their labs and
+     * reporters their own report.
      */
     public function update(User $user, Fault $fault): bool
     {
-        return $user->isAdmin()
-            || ($fault->reported_by === $user->id && $fault->status === FaultStatus::Pending);
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        return $fault->status === FaultStatus::Pending
+            && ($user->isSupervisor() || $fault->reported_by === $user->id)
+            && $this->view($user, $fault);
     }
 
     public function assign(User $user, Fault $fault): bool
     {
-        return $user->isAdmin();
+        return $user->isAdmin() || ($user->isSupervisor() && $this->view($user, $fault));
     }
 
     /**
-     * Technicians may progress faults that are unassigned or assigned to them.
+     * Technicians may progress faults assigned to them, and take unassigned ones of their labs.
      */
     public function updateStatus(User $user, Fault $fault): bool
     {
-        return $user->isAdmin()
-            || ($user->isTechnician() && in_array($fault->assigned_to, [null, $user->id], true));
+        if ($user->isTechnician()) {
+            return $fault->assigned_to === $user->id
+                || ($fault->assigned_to === null && $user->canAccessLab($fault->device->lab_id));
+        }
+
+        return $this->view($user, $fault);
     }
 
     public function delete(User $user, Fault $fault): bool

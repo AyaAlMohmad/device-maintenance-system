@@ -14,7 +14,7 @@ class DevicePolicy
 
     public function view(User $user, Device $device): bool
     {
-        return true;
+        return $device->isVisibleTo($user);
     }
 
     public function create(User $user): bool
@@ -30,8 +30,11 @@ class DevicePolicy
         return $user->isAdmin() || ($user->isSupervisor() && $device->lab->supervisor_id === $user->id);
     }
 
+    /**
+     * Supervisors may not delete a device with faults or maintenances, as deleting it removes them too.
+     */
     public function delete(User $user, Device $device): bool
     {
-        return $user->isAdmin();
+        return $user->isAdmin() || ($this->update($user, $device) && ! $device->hasHistory());
     }
 }

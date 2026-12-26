@@ -8,6 +8,7 @@ use App\Http\Requests\DeviceRequest;
 use App\Models\Device;
 use App\Models\Lab;
 use App\Models\User;
+use App\Notifications\InventoryNotifier;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,9 +24,9 @@ class DeviceController extends Controller
         $filters = $request->only(['search', 'lab_id', 'status', 'type']);
 
         return view('devices.index', [
-            'devices' => Device::with('lab')->filter($filters)->orderBy('name')->orderBy('id')->paginate(15)->withQueryString(),
+            'devices' => Device::with('lab')->withExists(['faults', 'maintenances'])->visibleTo($request->user())->filter($filters)->orderBy('name')->orderBy('id')->paginate(15)->withQueryString(),
             'filters' => $filters,
-            'labs' => Lab::orderBy('name')->get(['id', 'name']),
+            'labs' => Lab::visibleTo($request->user())->orderBy('name')->get(['id', 'name']),
             'statuses' => DeviceStatus::options(),
             'types' => DeviceType::options(),
         ]);
@@ -38,21 +39,22 @@ class DeviceController extends Controller
         return view('devices.create', $this->formOptions($request->user()));
     }
 
-    public function store(DeviceRequest $request): RedirectResponse
+    public function store(DeviceRequest $request, InventoryNotifier $notifier): RedirectResponse
     {
         $device = Device::create($request->validated());
+        $notifier->deviceCreated($device, $request->user());
 
         return redirect()->route('devices.show', $device)->with('success', __('messages.device.created'));
     }
 
-    public function show(Device $device): View
+    public function show(Request $request, Device $device): View
     {
         Gate::authorize('view', $device);
 
         return view('devices.show', [
             'device' => $device->load('lab.supervisor'),
-            'faults' => $device->faults()->with(['faultType', 'reporter', 'technician'])->latest()->latest('id')->get(),
-            'maintenances' => $device->maintenances()->with('technician')->latest('scheduled_date')->get(),
+            'faults' => $device->faults()->chaperone('device')->visibleTo($request->user())->with(['faultType', 'reporter', 'technician'])->latest()->latest('id')->get(),
+            'maintenances' => $device->maintenances()->chaperone('device')->visibleTo($request->user())->with('technician')->latest('scheduled_date')->get(),
         ]);
     }
 
@@ -63,32 +65,34 @@ class DeviceController extends Controller
         return view('devices.edit', ['device' => $device, ...$this->formOptions($request->user())]);
     }
 
-    public function update(DeviceRequest $request, Device $device): RedirectResponse
+    public function update(DeviceRequest $request, Device $device, InventoryNotifier $notifier): RedirectResponse
     {
+        $previousLabId = $device->lab_id;
         $device->update($request->validated());
+        $notifier->deviceUpdated($device, $request->user(), $previousLabId);
 
         return redirect()->route('devices.show', $device)->with('success', __('messages.device.updated'));
     }
 
-    public function destroy(Device $device): RedirectResponse
+    public function destroy(Request $request, Device $device, InventoryNotifier $notifier): RedirectResponse
     {
         Gate::authorize('delete', $device);
 
         $device->delete();
+        $notifier->deviceDeleted($device, $request->user());
 
         return redirect()->route('devices.index')->with('success', __('messages.device.deleted'));
     }
 
     /**
-     * Get the select options for the device form; supervisors only see their own labs.
+     * Get the select options for the device form, with the labs the user may use.
      *
      * @return array{labs: Collection<int, Lab>, statuses: array<string, string>, types: array<string, string>}
      */
     private function formOptions(User $user): array
     {
         return [
-            'labs' => Lab::query()
-                ->when($user->isSupervisor(), fn ($query) => $query->whereBelongsTo($user, 'supervisor'))
+            'labs' => Lab::visibleTo($user)
                 ->orderBy('name')
                 ->get(['id', 'name']),
             'statuses' => DeviceStatus::options(),

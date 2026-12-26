@@ -8,6 +8,7 @@ use App\Models\Maintenance;
 use App\Models\User;
 use App\Notifications\DeviceReplacementReminder;
 use App\Notifications\MaintenanceReminder;
+use App\Notifications\NotificationMessage;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -48,8 +49,10 @@ class SendRemindersTest extends TestCase
             $reminders = $user->notifications()->where('type', MaintenanceReminder::class)->get();
 
             $this->assertEqualsCanonicalizing([$overdue->id, $upcoming->id], $reminders->pluck('data.maintenance_id')->all());
-            $this->assertContains('Calibration for PC-07 is due on 2027-03-04.', $reminders->pluck('data.message'));
-            $this->assertContains('Preventive maintenance for PC-07 is overdue. It was due on 2027-02-26.', $reminders->pluck('data.message'));
+            $messages = $reminders->map(fn ($reminder): string => NotificationMessage::render($reminder->data));
+
+            $this->assertContains('Calibration for PC-07 is due on 2027-03-04.', $messages);
+            $this->assertContains('Preventive maintenance for PC-07 is overdue. It was due on 2027-02-26.', $messages);
         }
     }
 
@@ -96,5 +99,13 @@ class SendRemindersTest extends TestCase
             ->sole(fn ($event): bool => str_contains((string) $event->command, 'app:send-reminders'));
 
         $this->assertSame('0 7 * * *', $event->expression);
+    }
+
+    public function test_unfinished_work_in_progress_is_still_reminded(): void
+    {
+        $device = Device::factory()->for($this->lab)->create(['purchase_date' => null]);
+        Maintenance::factory()->for($device)->inProgress()->overdue()->create();
+
+        $this->artisan('app:send-reminders')->expectsOutput('Sent 2 reminders.')->assertSuccessful();
     }
 }

@@ -18,19 +18,15 @@ class ReportControllerTest extends TestCase
 
     #[TestWith(['admin'])]
     #[TestWith(['supervisor'])]
-    public function test_admins_and_supervisors_view_reports(string $role): void
+    #[TestWith(['admin'])]
+    #[TestWith(['supervisor'])]
+    #[TestWith(['technician'])]
+    public function test_every_role_views_reports(string $role): void
     {
         $this->actingAs(User::factory()->{$role}()->create())
             ->get(route('reports.index'))
             ->assertOk()
             ->assertViewIs('reports.index');
-    }
-
-    public function test_technician_is_forbidden_from_viewing_reports(): void
-    {
-        $this->actingAs(User::factory()->technician()->create())
-            ->get(route('reports.index'))
-            ->assertForbidden();
     }
 
     public function test_costs_and_counts_cover_only_completed_work_in_the_date_range(): void
@@ -44,7 +40,7 @@ class ReportControllerTest extends TestCase
         $this->actingAs(User::factory()->admin()->create())
             ->get(route('reports.index', ['from' => '2027-01-01', 'to' => '2027-02-28']))
             ->assertViewHas('maintenanceCostTotal', 150.5)
-            ->assertViewHas('maintenanceCostByType', fn ($costs): bool => $costs->all() === ['preventive' => 100.0, 'calibration' => 50.5])
+            ->assertViewHas('maintenanceCostByType', fn ($costs): bool => $costs->all() === ['preventive' => 100.0, 'corrective' => 0.0, 'calibration' => 50.5])
             ->assertViewHas('maintenanceCostByMonth', fn ($costs): bool => $costs->all() === ['2027-01' => 100.0, '2027-02' => 50.5])
             ->assertViewHas('completedMaintenances', 1)
             ->assertViewHas('completedCalibrations', 1)
@@ -77,6 +73,18 @@ class ReportControllerTest extends TestCase
         $this->actingAs(User::factory()->admin()->create())
             ->get(route('reports.index', ['from' => '2027-02-01', 'to' => '2027-01-01']))
             ->assertSessionHasErrors('to');
+    }
+
+    public function test_completed_corrective_work_counts_as_maintenance(): void
+    {
+        Maintenance::factory()->completed()->create(['type' => MaintenanceType::Corrective]);
+        Maintenance::factory()->completed()->create();
+        Maintenance::factory()->completed()->calibration()->create();
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->get(route('reports.index'))
+            ->assertViewHas('completedMaintenances', 2)
+            ->assertViewHas('completedCalibrations', 1);
     }
 
     /**

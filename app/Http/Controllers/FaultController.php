@@ -6,13 +6,13 @@ use App\Actions\ReportFault;
 use App\Enums\DeviceStatus;
 use App\Enums\FaultSeverity;
 use App\Enums\FaultStatus;
-use App\Enums\UserRole;
 use App\Http\Requests\StoreFaultRequest;
 use App\Http\Requests\UpdateFaultRequest;
 use App\Models\Device;
 use App\Models\Fault;
 use App\Models\FaultType;
 use App\Models\User;
+use App\Notifications\EventNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +29,7 @@ class FaultController extends Controller
 
         return view('faults.index', [
             'faults' => Fault::with(['device.lab', 'faultType', 'reporter', 'technician'])
+                ->visibleTo($request->user())
                 ->filter($filters)
                 ->latest()
                 ->latest('id')
@@ -38,7 +39,9 @@ class FaultController extends Controller
             'statuses' => FaultStatus::options(),
             'severities' => FaultSeverity::options(),
             'faultTypes' => FaultType::orderBy('name')->get(['id', 'name']),
-            'technicians' => User::withRole(UserRole::Technician)->orderBy('name')->get(['id', 'name']),
+            'technicians' => User::techniciansVisibleTo($request->user())->orderBy('name')->get(['id', 'name']),
+            'devices' => Device::visibleTo($request->user())->orderBy('name')->get(['id', 'name', 'serial_number']),
+            'stats' => $this->stats($request->user()),
         ]);
     }
 
@@ -49,9 +52,11 @@ class FaultController extends Controller
     {
         Gate::authorize('create', Fault::class);
 
+        $devices = Device::with('lab:id,name')->visibleTo($request->user())->orderBy('name')->get(['id', 'name', 'serial_number', 'lab_id']);
+
         return view('faults.create', [
-            'devices' => Device::with('lab:id,name')->orderBy('name')->get(['id', 'name', 'serial_number', 'lab_id']),
-            'selectedDeviceId' => $request->integer('device_id') ?: null,
+            'devices' => $devices,
+            'selectedDeviceId' => $devices->find($request->integer('device_id'))?->id,
             'faultTypes' => FaultType::orderBy('name')->get(['id', 'name']),
             'severities' => FaultSeverity::options(),
         ]);
@@ -64,14 +69,14 @@ class FaultController extends Controller
         return redirect()->route('faults.show', $fault)->with('success', __('messages.fault.reported'));
     }
 
-    public function show(Fault $fault): View
+    public function show(Request $request, Fault $fault): View
     {
         Gate::authorize('view', $fault);
 
         return view('faults.show', [
             'fault' => $fault->load(['device.lab', 'faultType', 'reporter', 'technician', 'comments.user']),
             'statuses' => FaultStatus::options(),
-            'technicians' => User::withRole(UserRole::Technician)->orderBy('name')->get(['id', 'name']),
+            'technicians' => User::techniciansAssignableBy($request->user())->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -86,14 +91,18 @@ class FaultController extends Controller
         ]);
     }
 
-    public function update(UpdateFaultRequest $request, Fault $fault): RedirectResponse
+    public function update(UpdateFaultRequest $request, Fault $fault, EventNotifier $notifier): RedirectResponse
     {
         $fault->update($request->validated());
+
+        if ($fault->wasChanged()) {
+            $notifier->faultUpdated($fault, $request->user());
+        }
 
         return redirect()->route('faults.show', $fault)->with('success', __('messages.fault.updated'));
     }
 
-    public function destroy(Fault $fault): RedirectResponse
+    public function destroy(Request $request, Fault $fault, EventNotifier $notifier): RedirectResponse
     {
         Gate::authorize('delete', $fault);
 
@@ -105,6 +114,25 @@ class FaultController extends Controller
             }
         });
 
+        $notifier->faultDeleted($fault, $request->user());
+
         return redirect()->route('faults.index')->with('success', __('messages.fault.deleted'));
+    }
+
+    /**
+     * Count the faults the user may see, in total and per status.
+     *
+     * @return array<string, int>
+     */
+    private function stats(User $user): array
+    {
+        $byStatus = Fault::visibleTo($user)->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
+
+        return [
+            'total' => (int) $byStatus->sum(),
+            ...collect(FaultStatus::cases())
+                ->mapWithKeys(fn (FaultStatus $status): array => [$status->value => (int) $byStatus->get($status->value, 0)])
+                ->all(),
+        ];
     }
 }

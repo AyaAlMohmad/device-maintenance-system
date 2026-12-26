@@ -11,5 +11,6 @@ enum DeviceType: string
     case Printer = 'printer';
     case Projector = 'projector';
     case Network = 'network';
+    case Measurement = 'measurement';
     case Other = 'other';
 }

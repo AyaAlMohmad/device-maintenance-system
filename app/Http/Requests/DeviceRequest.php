@@ -5,10 +5,10 @@ namespace App\Http\Requests;
 use App\Enums\DeviceStatus;
 use App\Enums\DeviceType;
 use App\Models\Device;
+use App\Models\Lab;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Exists;
 
 class DeviceRequest extends FormRequest
 {
@@ -32,7 +32,7 @@ class DeviceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'lab_id' => ['required', $this->labExists()],
+            'lab_id' => ['required', Rule::in(Lab::visibleTo($this->user())->pluck('id'))],
             'name' => ['required', 'string', 'max:255'],
             'type' => ['required', Rule::enum(DeviceType::class)],
             'brand' => ['nullable', 'string', 'max:255'],
@@ -44,16 +44,5 @@ class DeviceRequest extends FormRequest
             'status' => ['sometimes', 'required', Rule::enum(DeviceStatus::class)],
             'notes' => ['nullable', 'string', 'max:2000'],
         ];
-    }
-
-    /**
-     * Supervisors may only place devices in the labs they supervise.
-     */
-    private function labExists(): Exists
-    {
-        return Rule::exists('labs', 'id')->when(
-            $this->user()->isSupervisor(),
-            fn (Exists $rule) => $rule->where('supervisor_id', $this->user()->id),
-        );
     }
 }

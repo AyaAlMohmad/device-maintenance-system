@@ -54,5 +54,9 @@ class FaultAssignmentControllerTest extends TestCase
         $this->actingAs($technician)
             ->patch(route('faults.assignment.update', $fault), ['assigned_to' => $technician->id])
             ->assertForbidden();
+
+        $this->actingAs($this->technicianIn($fault->device->lab))
+            ->patch(route('faults.assignment.update', $fault), ['assigned_to' => $technician->id])
+            ->assertForbidden();
     }
 }

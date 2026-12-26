@@ -2,29 +2,28 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\UserRole;
 use App\Http\Requests\StoreCommentRequest;
 use App\Models\Comment;
 use App\Models\Fault;
 use App\Models\Maintenance;
-use App\Models\User;
-use App\Notifications\CommentAdded;
+use App\Notifications\EventNotifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Notification;
 
 class CommentController extends Controller
 {
+    public function __construct(private EventNotifier $notifier) {}
+
     public function storeForFault(StoreCommentRequest $request, Fault $fault): RedirectResponse
     {
-        $this->add($request, $fault, [$fault->reporter, $fault->technician]);
+        $this->add($request, $fault);
 
         return redirect()->route('faults.show', $fault)->with('success', __('messages.comment.created'));
     }
 
     public function storeForMaintenance(StoreCommentRequest $request, Maintenance $maintenance): RedirectResponse
     {
-        $this->add($request, $maintenance, [$maintenance->technician]);
+        $this->add($request, $maintenance);
 
         return redirect()->route('maintenances.show', $maintenance)->with('success', __('messages.comment.created'));
     }
@@ -42,23 +41,15 @@ class CommentController extends Controller
     }
 
     /**
-     * Save the comment and notify the admins and the people involved, except its author.
-     *
-     * @param  list<User|null>  $involved
+     * Save the comment and tell the people concerned by the record.
      */
-    private function add(StoreCommentRequest $request, Fault|Maintenance $commentable, array $involved): Comment
+    private function add(StoreCommentRequest $request, Fault|Maintenance $commentable): void
     {
         $comment = $commentable->comments()->create([
             'user_id' => $request->user()->id,
             'body' => $request->validated('body'),
         ]);
 
-        $recipients = User::withRole(UserRole::Admin)->get()->concat($involved)->filter()
-            ->unique('id')
-            ->reject(fn (User $user): bool => $user->is($request->user()));
-
-        Notification::send($recipients, new CommentAdded($comment->load(['user', 'commentable.device'])));
-
-        return $comment;
+        $this->notifier->commented($comment, $commentable, $request->user());
     }
 }

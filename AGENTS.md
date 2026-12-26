@@ -127,50 +127,102 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 # Project notes: device maintenance system
 
-Backend for managing lab devices, their faults and periodic maintenance (Laravel 13, MySQL). The Blade templates are delivered separately: controllers already return the view names below, so a page throws "View not found" until its template is added under `resources/views`.
+Backend for managing lab devices, their faults and periodic maintenance (Laravel 13, MySQL). The Blade templates are in `resources/views` (layouts `app` and `guest`), styled by `public/assets/css/style.css` with the small `public/assets/js/app.js`; no build step. UI text is in `lang/{ar,en}/ui.php`.
 
 ## Commands
 
 - Tests: `php artisan test --compact` (SQLite in memory; missing views resolve to `tests/Fixtures/views/blank.blade.php` through `Tests\Support\FallbackViewFinder`).
-- Format: `vendor/bin/pint --format agent` (the project is not a Git repository, so `--dirty` does not work).
-- Reset the database with demo data: `php artisan migrate:fresh --seed`. Seeded accounts: `admin@example.com`, `supervisor@example.com`, `technician@example.com`, all with the password `password`.
+- Format: `vendor/bin/pint --format agent` (`--dirty` also works).
+- Reset the database with demo data: `php artisan migrate:fresh --seed`. Seeded accounts: `admin@example.com`, `supervisor@example.com`, `technician@example.com`, all with the password `password` (usernames `admin`, `supervisor`, `technician`).
 
 ## Conventions
 
 - Roles are the `App\Enums\UserRole` enum on `users.role`; permissions live only in `app/Policies`.
 - Store and update actions are authorized in their form request's `authorize()`; every other action calls `Gate::authorize()` in the controller.
-- Business rules that touch more than one model are in `app/Actions` (`ReportFault`, `UpdateFaultStatus`, `CompleteMaintenance`).
+- Business rules that touch more than one model are in `app/Actions` (`ReportFault`, `UpdateFaultStatus`, `ScheduleMaintenance`, `StartMaintenance`, `CompleteMaintenance`, `SummarizeCalibrations`, `SaveUser`, `SaveLab`, `DeleteAccount`).
 - Enums use `App\Enums\HasLabel`: `->label()` for display and `::options()` for select inputs. Labels are in `lang/{ar,en}/enums.php`, flash messages in `lang/{ar,en}/messages.php`.
 - The default locale is `ar`; `GET /locale/{ar|en}` (`locale.switch`) stores the choice in the session.
 - Flash keys are `success` and `error`.
+- There is no public registration: accounts are created on the Users page. Admins create supervisors and technicians (never admins, and they cannot change their own role); supervisors create and manage only their own technicians (`users.manager_id`). Login accepts an email or a username in the `email` field. Suspended users (`users.is_active`) cannot log in and are logged out by `EnsureUserIsActive`.
+- Maintenance statuses `scheduled` and `in_progress` are "open" (`MaintenanceStatus::open()`); overdue, upcoming and reminders include both. `maintenances.start` moves scheduled work to in progress.
+- `category` is kept only on preventive maintenance and `performed_by` only on calibrations (cleared on save otherwise).
+- Settings are key/value rows read with `Setting::values()` (cached; write with `Setting::store()`). Dates and times are stored in the app timezone (UTC); the institute timezone is applied for display only, through `<x-datetime>`.
+- `account.*` is self-service for every signed-in user and acts only on `auth()->user()`; role, supervisor and suspension cannot be changed there. The last active admin cannot delete their account. `settings.*` (system settings) is admin-only.
+- The guest layout shows a contact block when the `email` or `phone` setting is filled.
+- Every change notifies the people concerned (see Notifications below). Only the due date and replacement reminders need the scheduler: `php artisan schedule:work` locally, or a per-minute cron running `php artisan schedule:run`.
+- Database notifications store `key` and `params`, translated on display by `App\Notifications\NotificationMessage::render()`.
+
+## Data scoping
+
+- Admins see everything. Supervisors see the labs where `labs.supervisor_id` is theirs, with their devices, faults, maintenances and comments.
+- Technicians see only the labs assigned to them (`lab_technician`, limited to labs of their `manager_id`) and those labs' devices, plus any device with a fault or maintenance assigned to them, whatever its status (not its lab, and view only; they can report faults and schedule their own maintenance on it). The device rule is `Device::visibleTo` and its twin `isVisibleTo`.
+- Technicians see only the maintenances assigned to them, and the faults assigned to them, reported by them, or unassigned in their labs. A record can be visible without its device or lab being visible.
+- `User::accessibleLabIds()` (null = unrestricted) is the source of truth for labs; `Fault` and `Maintenance` keep their rule in the `visibleTo($user)` scope and its per-record twin `isVisibleTo`. Every list, count and select query uses the scope (technician selects: `User::techniciansVisibleTo`), policies' `view` uses `isVisibleTo`, and form requests only accept in-scope ids. Keep new queries scoped, including relation queries.
+- Lab assignments are edited from the technician's user form (`SaveUser`) or the lab form (`SaveLab`); both drop pairs where the technician does not belong to the lab's supervisor. Technicians cannot take unassigned maintenance; someone who manages the lab gives it to them.
+## Permission matrix
+
+Within the data above (policies are the only place for permissions; requests enforce and views gate on the same abilities):
+
+| | Admin | Supervisor | Technician |
+| --- | --- | --- | --- |
+| Labs | all | view, edit own (not `supervisor_id`) | view |
+| Devices | all | add, edit, delete only without faults/maintenances | view |
+| Faults: report / edit | any / any | yes / any pending | yes / own pending report |
+| Faults: assign | any technician | own technicians | no |
+| Faults: status | all | all | assigned to them, or unassigned in their labs (takes it) |
+| Faults: delete | yes | no | no |
+| Maintenance: create, edit, start, complete | all, any technician | all, own technicians | create on devices of their labs; the rest only on work assigned to them; always assigned to themselves |
+| Maintenance: delete | yes | yes | no |
+| Fault types, system settings | manage | no | no |
+| Users | all | own technicians | no |
+| Reports, lifecycle, dashboard, comments | yes | yes | yes |
+
+## Notifications
+
+Sent immediately (never queued) by `EventNotifier`, `AccountNotifier` and `InventoryNotifier` as `Activity` rows (translation key, params, url). Nobody is told about their own action; suspended users are skipped, except as the owner of a changed account.
+
+| Event | Recipients |
+| --- | --- |
+| Fault reported | admins, lab supervisor |
+| Fault assigned, reassigned, unassigned | new and previous assignee, their supervisors, lab supervisor, admins, reporter |
+| Fault status, edit, delete; comments | reporter, assignee, assignee's supervisor, lab supervisor, admins |
+| Maintenance scheduled, reassigned, started, edited, cancelled, completed, deleted; comments | technician (new and previous), their supervisors, lab supervisor, admins |
+| Account created or changed (status, role, supervisor, labs, password, details) | the user; their supervisor (old and new); admins when a supervisor acts on a technician |
+| Account deleted | technician: supervisor and admins; others: admins |
+| Lab created, edited, deleted, supervisor or technicians changed | admins, supervisor (old and new), technicians added, removed and assigned |
+| Device created, edited, deleted | admins, lab supervisor, technicians assigned to the lab |
+
+The reporter is included only while they can view the fault. Technicians and their supervisors are included even for a lab outside their scope; the link is then not offered. Cast foreign keys to integers: forms post strings and visibility checks compare strictly.
 
 ## Views expected by the controllers
 
 | View | Variables |
 | --- | --- |
 | `auth.login` | none |
-| `auth.register` | `roles` |
-| `dashboard` | `stats`, `recentFaults`, `upcomingMaintenances`, `overdueMaintenances`, `assignedFaults`, `devicesNearingEndOfLife`, `unreadNotificationsCount` |
+| `dashboard` | `stats`, `recentDevices`, `recentFaults`, `upcomingMaintenances`, `overdueMaintenances`, `assignedFaults`, `devicesNearingEndOfLife`, `unreadNotificationsCount` |
 | `labs.index` | `labs` (paginator, `devices_count`) |
-| `labs.create`, `labs.edit` | `supervisors`, and `lab` on edit |
-| `labs.show` | `lab`, `devices` (paginator) |
+| `labs.create`, `labs.edit` | `supervisors` (null unless admin), `technicians` (assignable), and `lab` on edit |
+| `labs.show` | `lab`, `technicians` (assigned), `devices` (paginator) |
 | `devices.index` | `devices` (paginator), `filters`, `labs`, `statuses`, `types` |
 | `devices.create`, `devices.edit` | `labs`, `statuses`, `types`, and `device` on edit |
 | `devices.show` | `device`, `faults`, `maintenances` |
 | `fault-types.index` | `faultTypes` (paginator, `faults_count`) |
 | `fault-types.create`, `fault-types.edit` | `faultType` on edit |
-| `faults.index` | `faults` (paginator), `filters`, `statuses`, `severities`, `faultTypes`, `technicians` |
+| `faults.index` | `faults` (paginator), `filters`, `statuses`, `severities`, `faultTypes`, `technicians`, `devices`, `stats` |
 | `faults.create` | `devices`, `selectedDeviceId`, `faultTypes`, `severities` |
 | `faults.show` | `fault` (with `comments.user`), `statuses`, `technicians` |
 | `faults.edit` | `fault`, `faultTypes`, `severities` |
-| `maintenances.index` | `maintenances` (paginator), `filters`, `statuses`, `types`, `technicians` |
-| `maintenances.create`, `maintenances.edit` | `devices`, `types`, `technicians`, `selectedDeviceId` on create, `maintenance` on edit |
+| `maintenances.index` | `maintenances` (paginator), `filters`, `statuses`, `types`, `technicians`, `devices`, `stats`, `calibrationStats` and `calibrationRows` (null unless `type=calibration`), `schedule` (groups; null unless `type=preventive&status=scheduled`) |
+| `maintenances.create`, `maintenances.edit` | `devices`, `types`, `categories`, `technicians`, `selectedDeviceId` on create, `maintenance` on edit |
 | `maintenances.show` | `maintenance` (with `comments.user`) |
 | `notifications.index` | `notifications` (paginator) |
 | `reports.index` | `filters`, `devicesByStatus`, `faultsBySeverity`, `faultsByType`, `mostFaultyDevices`, `maintenanceCostTotal`, `maintenanceCostByType`, `maintenanceCostByMonth`, `completedMaintenances`, `completedCalibrations`, `calibrationsByResult`, `devicesNearingEndOfLife` |
+| `lifecycle.index` | `devices` (paginator) |
+| `settings.edit` | `settings` |
+| `account.edit` | `user` |
 | `users.index` | `users` (paginator), `filters`, `roles` |
-| `users.create`, `users.edit` | `roles`, and `user` on edit |
+| `users.create`, `users.edit` | `roles` (those the actor may assign), `managers` (supervisors; null unless admin), `labs` (assignable to a technician), and `user` on edit |
 
-Form field names are the keys of each form request's `rules()` in `app/Http/Requests`. Route names are listed by `php artisan route:list --except-vendor`. These include `expected_lifetime_years` (devices), `type` (maintenances: preventive or calibration), `result` (required when completing a calibration) and `cost` (maintenance completion), and `body` (comments).
+Form field names are the keys of each form request's `rules()` in `app/Http/Requests`. Route names are listed by `php artisan route:list --except-vendor`. These include `expected_lifetime_years` (devices), `type` (maintenances: preventive, corrective or calibration), `device_ids[]` (scheduling several devices at once), `result` (required when completing a calibration) and `cost` (maintenance completion), and `body` (comments).
 
 Reminders for due maintenance, calibration and device replacement are database notifications sent by `php artisan app:send-reminders`, scheduled daily in `routes/console.php`.

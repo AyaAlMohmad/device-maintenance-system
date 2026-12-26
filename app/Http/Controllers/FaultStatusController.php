@@ -19,7 +19,7 @@ class FaultStatusController extends Controller
             $fault->assigned_to = $request->user()->id;
         }
 
-        $updateFaultStatus->handle($fault, $request->enum('status', FaultStatus::class), $request->validated('resolution_notes'));
+        $updateFaultStatus->handle($fault, $request->user(), $request->enum('status', FaultStatus::class), $request->validated('resolution_notes'));
 
         return redirect()->route('faults.show', $fault)->with('success', __('messages.fault.status_updated'));
     }

@@ -34,6 +34,11 @@ class MaintenanceFactory extends Factory
         return $this->state(['type' => MaintenanceType::Calibration]);
     }
 
+    public function inProgress(): static
+    {
+        return $this->state(['status' => MaintenanceStatus::InProgress]);
+    }
+
     public function overdue(): static
     {
         return $this->state(['scheduled_date' => today()->subDays(3)]);

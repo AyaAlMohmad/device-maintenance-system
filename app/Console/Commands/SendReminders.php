@@ -7,6 +7,7 @@ use App\Models\Device;
 use App\Models\Maintenance;
 use App\Models\User;
 use App\Notifications\DeviceReplacementReminder;
+use App\Notifications\EventNotifier;
 use App\Notifications\MaintenanceReminder;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -32,7 +33,7 @@ class SendReminders extends Command
             ->where(fn ($query) => $query->overdue()->orWhere(fn ($query) => $query->upcoming((int) $this->option('days'))))
             ->get()
             ->each(function (Maintenance $maintenance) use ($admins, &$sent): void {
-                $recipients = $admins->concat([$maintenance->technician, $maintenance->device->lab->supervisor])->filter()->unique('id');
+                $recipients = EventNotifier::eligible($admins->concat([$maintenance->technician, $maintenance->device->lab->supervisor]), $maintenance);
 
                 $sent += $this->notify($recipients, new MaintenanceReminder($maintenance), 'maintenance_id', $maintenance->id);
             });
@@ -41,7 +42,7 @@ class SendReminders extends Command
             ->nearingEndOfLife((int) $this->option('replacement-days'))
             ->get()
             ->each(function (Device $device) use ($admins, &$sent): void {
-                $recipients = $admins->concat([$device->lab->supervisor])->filter()->unique('id');
+                $recipients = EventNotifier::eligible($admins->concat([$device->lab->supervisor]), $device);
 
                 $sent += $this->notify($recipients, new DeviceReplacementReminder($device), 'device_id', $device->id);
             });
