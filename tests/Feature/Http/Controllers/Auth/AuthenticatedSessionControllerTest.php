@@ -72,7 +72,7 @@ class AuthenticatedSessionControllerTest extends TestCase
         $user = User::factory()->inactive()->create();
 
         $this->post(route('login.store'), ['email' => $user->email, 'password' => 'password'])
-            ->assertSessionHasErrors(['email' => 'This account is suspended. Please contact the administrator.']);
+            ->assertSessionHasErrors(['email' => 'This account is suspended. Please contact the System Admin.']);
 
         $this->assertGuest();
     }

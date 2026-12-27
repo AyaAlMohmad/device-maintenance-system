@@ -143,8 +143,8 @@ class EventNotificationTest extends TestCase
             'mate' => 'boss removed you from the lab L.',
         ]];
         yield 'lab handed over' => ['admin', 'put', 'labs.update:lab', ['name' => 'L', 'supervisor_id' => 'otherBoss'], [
-            'otherBoss' => 'admin made you the supervisor of L.',
-            'boss' => 'admin removed you as the supervisor of L.',
+            'otherBoss' => 'admin assigned the management of L to you.',
+            'boss' => 'admin removed you from the management of L.',
             'tech' => 'admin removed you from the lab L.',
             'mate' => 'admin removed you from the lab L.',
         ]];
@@ -154,28 +154,28 @@ class EventNotificationTest extends TestCase
         ]];
         yield 'technician created' => ['boss', 'post', 'users.store', ['name' => 'new', 'email' => 'new@example.com', 'role' => 'technician', 'password' => 'secret-password', 'password_confirmation' => 'secret-password'], [
             'new' => 'boss created your account.',
-            'admin' => 'boss created the technician account new.',
+            'admin' => 'boss created the lab staff account new.',
         ]];
         yield 'technician suspended' => ['boss', 'put', 'users.update:tech', ['name' => 'tech', 'email' => 'tech@example.com', 'role' => 'technician', 'is_active' => '0', 'lab_ids' => ['lab']], [
             'tech' => 'boss suspended your account.',
-            'admin' => 'boss updated the technician account tech.',
+            'admin' => 'boss updated the lab staff account tech.',
         ]];
         yield 'password reset and labs changed' => ['admin', 'put', 'users.update:tech', ['name' => 'tech', 'email' => 'tech@example.com', 'role' => 'technician', 'manager_id' => 'boss', 'lab_ids' => '', 'password' => 'another-password', 'password_confirmation' => 'another-password'], [
             'tech' => 'admin changed your assigned labs.|admin reset your password.',
-            'boss' => 'admin updated the account of your technician tech.',
+            'boss' => 'admin updated the account of your lab staff member tech.',
         ]];
         yield 'technician moved' => ['admin', 'put', 'users.update:tech', ['name' => 'tech', 'email' => 'tech@example.com', 'role' => 'technician', 'manager_id' => 'otherBoss'], [
-            'tech' => 'admin placed you under otherBoss.|admin changed your assigned labs.',
+            'tech' => 'admin linked you to management otherBoss.|admin changed your assigned labs.',
             'boss' => 'admin removed tech from your team.',
             'otherBoss' => 'admin added tech to your team.',
         ]];
         yield 'technician deleted' => ['boss', 'delete', 'users.destroy:tech', [], [
-            'admin' => 'boss deleted the technician account tech.',
+            'admin' => 'boss deleted the lab staff account tech.',
         ]];
         yield 'supervisor promoted away' => ['admin', 'put', 'users.update:boss', ['name' => 'boss', 'email' => 'boss@example.com', 'role' => 'technician'], [
-            'boss' => 'admin changed your role to Maintenance technician.',
-            'tech' => 'admin removed your supervisor.',
-            'mate' => 'admin removed your supervisor.',
+            'boss' => 'admin changed your role to Lab Staff.',
+            'tech' => 'admin removed your link to management.',
+            'mate' => 'admin removed your link to management.',
         ]];
     }
 

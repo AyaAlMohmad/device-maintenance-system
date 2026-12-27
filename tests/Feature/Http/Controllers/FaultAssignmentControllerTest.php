@@ -41,7 +41,7 @@ class FaultAssignmentControllerTest extends TestCase
 
         $this->actingAs(User::factory()->admin()->create())
             ->patch(route('faults.assignment.update', $fault), ['assigned_to' => User::factory()->supervisor()->create()->id])
-            ->assertSessionHasErrors(['assigned_to' => 'The selected assigned to is invalid.']);
+            ->assertSessionHasErrors(['assigned_to' => 'The selected assigned lab staff is invalid.']);
 
         $this->assertNull($fault->refresh()->assigned_to);
     }

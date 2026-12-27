@@ -110,7 +110,7 @@ class MaintenanceControllerTest extends TestCase
                 'title' => 'Dust cleaning',
                 'scheduled_date' => '2027-01-15',
             ])
-            ->assertSessionHasErrors(['technician_id' => 'The selected technician id is invalid.']);
+            ->assertSessionHasErrors(['technician_id' => 'The selected lab staff is invalid.']);
     }
 
     public function test_update_can_cancel_a_maintenance(): void

@@ -27,7 +27,7 @@
         </ul>
       </div>
       @if ($contactEmail || $contactPhone)
-        <div class="auth-contact">
+        <div class="auth-contact auth-contact-aside">
           <strong>{{ __('ui.auth.contact_us') }}</strong>
           @if ($contactEmail)
             <span>{{ __('ui.fields.email') }}: <a href="mailto:{{ $contactEmail }}" dir="ltr">{{ $contactEmail }}</a></span>
@@ -46,6 +46,17 @@
         @include('partials.flash')
         @yield('content')
       </article>
+      @if ($contactEmail || $contactPhone)
+        <div class="auth-contact-mobile">
+          <strong>{{ __('ui.auth.contact_us') }}</strong>
+          @if ($contactEmail)
+            <a href="mailto:{{ $contactEmail }}" dir="ltr">{{ $contactEmail }}</a>
+          @endif
+          @if ($contactPhone)
+            <a href="tel:{{ str_replace(' ', '', $contactPhone) }}" dir="ltr">{{ $contactPhone }}</a>
+          @endif
+        </div>
+      @endif
     </main>
   </div>
 

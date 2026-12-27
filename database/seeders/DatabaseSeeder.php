@@ -27,8 +27,8 @@ class DatabaseSeeder extends Seeder
         $this->call([FaultTypeSeeder::class, SettingSeeder::class]);
 
         User::factory()->admin()->create(['name' => 'مدير النظام', 'username' => 'admin', 'email' => 'admin@example.com', 'department' => 'الإدارة']);
-        $supervisor = User::factory()->supervisor()->create(['name' => 'مشرف المخبر', 'username' => 'supervisor', 'email' => 'supervisor@example.com', 'department' => 'مخبر الشبكات']);
-        $technician = User::factory()->managedBy($supervisor)->create(['name' => 'فني الصيانة', 'username' => 'technician', 'email' => 'technician@example.com', 'department' => 'قسم الصيانة']);
+        $supervisor = User::factory()->supervisor()->create(['name' => 'الإدارة', 'username' => 'supervisor', 'email' => 'supervisor@example.com', 'department' => 'مخبر الشبكات']);
+        $technician = User::factory()->managedBy($supervisor)->create(['name' => 'مخبري', 'username' => 'technician', 'email' => 'technician@example.com', 'department' => 'قسم الصيانة']);
 
         $labs = collect(['مخبر الحاسوب 1', 'مخبر الحاسوب 2', 'مخبر الشبكات'])->map(
             fn (string $name, int $index): Lab => Lab::factory()->create([

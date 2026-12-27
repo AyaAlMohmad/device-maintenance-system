@@ -222,7 +222,7 @@ class DataScopingTest extends TestCase
         $this->get(route('dashboard'))
             ->assertViewHas('stats', fn (array $stats): bool => [$stats['devices'], $stats['open_faults']] === [1, 1])
             ->assertViewHas('assignedFaults', fn ($faults): bool => $faults->sole()->is($fault))
-            ->assertSee('You are not linked to a supervisor yet');
+            ->assertSee('You are not linked to management yet');
         $this->get(route('faults.show', $fault))->assertOk()->assertSee(route('devices.show', $device), false);
         $this->get(route('maintenances.edit', $maintenance))->assertOk()->assertViewHas('devices', fn ($devices): bool => $devices->sole()->is($device));
         $this->get(route('devices.show', $device))->assertOk()->assertDontSee(route('labs.show', $device->lab), false);

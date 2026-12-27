@@ -197,6 +197,13 @@ return [
     |
     */
 
-    'attributes' => [],
+    'attributes' => [
+        'supervisor_id' => 'management',
+        'manager_id' => 'responsible management',
+        'technician_id' => 'lab staff',
+        'technician_ids' => 'assigned lab staff',
+        'technician_ids.*' => 'lab staff',
+        'assigned_to' => 'assigned lab staff',
+    ],
 
 ];

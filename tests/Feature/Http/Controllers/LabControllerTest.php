@@ -42,7 +42,7 @@ class LabControllerTest extends TestCase
 
         $this->actingAs(User::factory()->admin()->create())
             ->post(route('labs.store'), ['name' => 'Lab A', 'supervisor_id' => $technician->id])
-            ->assertSessionHasErrors(['supervisor_id' => 'The selected supervisor id is invalid.']);
+            ->assertSessionHasErrors(['supervisor_id' => 'The selected management is invalid.']);
     }
 
     public function test_supervisor_is_forbidden_from_creating_labs(): void

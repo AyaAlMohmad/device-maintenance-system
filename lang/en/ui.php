@@ -27,6 +27,7 @@ return [
         'users' => 'Users',
         'notifications' => 'Notifications',
         'logout' => 'Log out',
+        'my_account' => 'My account',
     ],
 
     'actions' => [
@@ -56,8 +57,8 @@ return [
     ],
 
     'fields' => [
-        'technicians' => 'Assigned technicians',
-        'technicians_count' => 'Technicians',
+        'technicians' => 'Assigned lab staff',
+        'technicians_count' => 'Lab staff',
         'assigned_labs' => 'Assigned labs',
         'current_password' => 'Current password',
         'new_password' => 'New password',
@@ -65,7 +66,7 @@ return [
         'phone' => 'Phone',
         'timezone' => 'Time zone',
         'username' => 'Username',
-        'manager' => 'Supervisor in charge',
+        'manager' => 'Responsible management',
         'department' => 'Department',
         'is_active' => 'Account is active',
         'performed_by' => 'Performed by',
@@ -92,12 +93,12 @@ return [
         'notes' => 'Notes',
         'location' => 'Location',
         'description' => 'Description',
-        'supervisor' => 'Supervisor',
+        'supervisor' => 'Management',
         'device' => 'Device',
         'fault_type' => 'Fault type',
         'severity' => 'Severity',
         'reporter' => 'Reported by',
-        'technician' => 'Technician',
+        'technician' => 'Assigned lab staff',
         'resolution_notes' => 'Resolution notes',
         'reported_at' => 'Reported on',
         'resolved_at' => 'Closed on',
@@ -153,9 +154,9 @@ return [
     ],
 
     'labs' => [
-        'assign_technicians' => 'Assign technicians',
+        'assign_technicians' => 'Assign lab staff',
         'title' => 'Labs',
-        'subtitle' => 'Manage labs and their supervisors.',
+        'subtitle' => 'Manage labs and the management responsible for them.',
         'create' => 'Add lab',
         'edit' => 'Edit lab',
         'devices' => 'Lab devices',
@@ -192,7 +193,7 @@ return [
         'edit' => 'Edit fault',
         'number' => 'Report #:id',
         'update_status' => 'Update status',
-        'assignment' => 'Assign technician',
+        'assignment' => 'Assign lab staff',
     ],
 
     'maintenances' => [
@@ -244,8 +245,8 @@ return [
     ],
 
     'users' => [
-        'labs_hint' => 'Technicians can also be assigned from the lab page.',
-        'manager_hint' => 'For technician accounts only.',
+        'labs_hint' => 'Lab staff can also be assigned from the lab page.',
+        'manager_hint' => 'For lab staff accounts only.',
         'active' => 'Active',
         'suspended' => 'Suspended',
         'title' => 'User management',
@@ -308,7 +309,7 @@ return [
     'scope' => [
         'supervisor' => 'Only data from your labs is shown.',
         'technician' => 'Only your assigned labs and tasks are shown.',
-        'unassigned' => 'You are not linked to a supervisor yet, so only your tasks and the faults you reported are shown.',
+        'unassigned' => 'You are not linked to management yet, so only your tasks and the faults you reported are shown.',
     ],
 
 ];

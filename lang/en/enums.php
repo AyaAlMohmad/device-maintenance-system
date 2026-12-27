@@ -3,9 +3,9 @@
 return [
 
     'user_role' => [
-        'admin' => 'Administrator',
-        'supervisor' => 'Lab supervisor',
-        'technician' => 'Maintenance technician',
+        'admin' => 'System Admin',
+        'supervisor' => 'Management',
+        'technician' => 'Lab Staff',
     ],
 
     'device_status' => [

@@ -4,8 +4,8 @@ return [
 
     'user_role' => [
         'admin' => 'مدير النظام',
-        'supervisor' => 'مشرف مخبر',
-        'technician' => 'فني صيانة',
+        'supervisor' => 'الإدارة',
+        'technician' => 'مخبري',
     ],
 
     'device_status' => [

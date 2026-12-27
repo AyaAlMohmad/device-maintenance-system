@@ -24,14 +24,20 @@
         <div class="topbar-actions">
           @include('partials.locale-switch')
           <a class="icon-btn notification-btn" href="{{ route('notifications.index') }}" aria-label="{{ __('ui.nav.notifications') }}">♧@if ($unreadCount)<span class="count-badge">{{ $unreadCount }}</span>@endif</a>
-          <a class="user-menu" href="{{ route('account.edit') }}">
-            <div class="avatar">{{ mb_substr(auth()->user()->name, 0, 1) }}</div>
-            <div class="user-meta"><b>{{ auth()->user()->name }}</b><small>{{ auth()->user()->role->label() }}</small></div>
-          </a>
-          <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit" class="secondary-btn">{{ __('ui.nav.logout') }}</button>
-          </form>
+          <details class="user-dropdown" data-dropdown>
+            <summary class="user-menu">
+              <div class="avatar">{{ mb_substr(auth()->user()->name, 0, 1) }}</div>
+              <div class="user-meta"><b>{{ auth()->user()->name }}</b><small>{{ auth()->user()->role->label() }}</small></div>
+              <span class="chevron">⌄</span>
+            </summary>
+            <div class="dropdown-menu">
+              <a href="{{ route('account.edit') }}">{{ __('ui.nav.my_account') }}</a>
+              <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="dropdown-danger">{{ __('ui.nav.logout') }}</button>
+              </form>
+            </div>
+          </details>
         </div>
       </header>
 

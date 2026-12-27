@@ -37,3 +37,12 @@ document.querySelectorAll("[data-manager-select]").forEach((select) => {
   select.addEventListener("change", toggle);
   toggle();
 });
+
+document.querySelectorAll("[data-dropdown]").forEach((dropdown) => {
+  document.addEventListener("click", (event) => {
+    if (!dropdown.contains(event.target)) dropdown.open = false;
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") dropdown.open = false;
+  });
+});

@@ -1430,3 +1430,141 @@ a.user-menu {
   gap: 6px;
   font-size: 11px;
 }
+
+.ls-short {
+  display: none;
+}
+.topbar-start,
+.breadcrumb {
+  min-width: 0;
+}
+.breadcrumb strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topbar-actions {
+  flex-shrink: 0;
+}
+.topbar-actions .secondary-btn {
+  white-space: nowrap;
+}
+@media (max-width: 1050px) {
+  .topbar-actions {
+    gap: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .topbar-actions {
+    gap: 8px;
+  }
+  .breadcrumb span,
+  .breadcrumb b {
+    display: none;
+  }
+  .ls-full {
+    display: none;
+  }
+  .ls-short {
+    display: inline;
+  }
+  .locale-switch a {
+    padding: 4px 9px;
+    font-size: 11px;
+  }
+  .topbar-actions .secondary-btn {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 460px) {
+  .topbar-actions .avatar {
+    width: 30px;
+    height: 30px;
+  }
+  .topbar-actions .secondary-btn {
+    padding: 6px 8px;
+  }
+}
+
+.user-dropdown {
+  position: relative;
+}
+.user-dropdown summary {
+  list-style: none;
+  cursor: pointer;
+}
+.user-dropdown summary::-webkit-details-marker {
+  display: none;
+}
+.user-dropdown .chevron {
+  transition: transform 0.15s;
+}
+.user-dropdown[open] .chevron {
+  transform: rotate(180deg);
+}
+.dropdown-menu {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 10px);
+  min-width: 180px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 30px #1a2c4620;
+  padding: 6px;
+  z-index: 30;
+}
+.dropdown-menu a,
+.dropdown-menu button {
+  display: block;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.dropdown-menu a:hover,
+.dropdown-menu button:hover {
+  background: var(--bg);
+}
+.dropdown-menu .dropdown-danger {
+  color: var(--red);
+}
+@media (max-width: 760px) {
+  .user-dropdown .chevron {
+    display: none;
+  }
+}
+
+.auth-contact-mobile {
+  display: none;
+}
+@media (max-width: 860px) {
+  .auth-contact-aside {
+    display: none;
+  }
+  .auth-contact-mobile {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 16px;
+    margin-top: 16px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .auth-contact-mobile strong {
+    flex-basis: 100%;
+    text-align: center;
+    color: var(--text);
+  }
+  .auth-contact-mobile a {
+    color: var(--blue);
+  }
+}
