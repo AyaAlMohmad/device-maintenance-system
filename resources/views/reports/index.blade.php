@@ -20,6 +20,12 @@
   </div>
 
   <form method="GET" action="{{ route('reports.index') }}" class="toolbar filter-bar">
+    <select name="department_id">
+      <option value="">{{ __('ui.fields.department') }}: {{ __('ui.common.all') }}</option>
+      @foreach ($departments as $department)
+        <option value="{{ $department->id }}" @selected(($filters['department_id'] ?? null) == $department->id)>{{ $department->name }}</option>
+      @endforeach
+    </select>
     <label>{{ __('ui.fields.from') }} <input type="date" name="from" value="{{ $filters['from'] }}"></label>
     <label>{{ __('ui.fields.to') }} <input type="date" name="to" value="{{ $filters['to'] }}"></label>
     <button type="submit" class="primary-btn">{{ __('ui.actions.filter') }}</button>
@@ -32,6 +38,13 @@
     <article class="stat-card"><span>{{ __('ui.reports.completed_calibrations') }}</span><strong>{{ $completedCalibrations }}</strong></article>
     <article class="stat-card"><span>{{ __('ui.reports.cost_total') }}</span><strong>{{ number_format($maintenanceCostTotal, 2) }}</strong></article>
   </div>
+
+  <div class="mini-stats">
+    <div><small>{{ __('ui.reports.open_replacements') }}</small><b class="orange-text">{{ $openReplacementReports }}</b></div>
+  </div>
+
+  @include('reports._readiness', ['title' => __('ui.reports.readiness_by_department'), 'label' => __('ui.fields.department'), 'rows' => $readinessByDepartment])
+  @include('reports._readiness', ['title' => __('ui.reports.readiness_by_lab'), 'label' => __('ui.fields.lab'), 'rows' => $readinessByLab])
 
   <div class="dashboard-grid">
     <article class="panel">

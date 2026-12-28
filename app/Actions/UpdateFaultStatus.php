@@ -28,6 +28,11 @@ class UpdateFaultStatus
                 'resolved_at' => $status->isOpen() ? null : now(),
             ]);
 
+            // Inspection and replacement requests never change the device's status.
+            if (! $fault->isBreakdown()) {
+                return;
+            }
+
             if ($status === FaultStatus::Unrepairable) {
                 $fault->device->update(['status' => DeviceStatus::OutOfService]);
             } else {

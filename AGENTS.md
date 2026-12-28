@@ -133,7 +133,7 @@ Backend for managing lab devices, their faults and periodic maintenance (Laravel
 
 - Tests: `php artisan test --compact` (SQLite in memory; missing views resolve to `tests/Fixtures/views/blank.blade.php` through `Tests\Support\FallbackViewFinder`).
 - Format: `vendor/bin/pint --format agent` (`--dirty` also works).
-- Reset the database with demo data: `php artisan migrate:fresh --seed`. Seeded accounts: `admin@example.com`, `supervisor@example.com`, `technician@example.com`, all with the password `password` (usernames `admin`, `supervisor`, `technician`).
+- Reset the database with demo data: `php artisan migrate:fresh --seed`. Seeded accounts, all with the password `password`: `admin@example.com` (مدير النظام), `supervisor@example.com` (الإدارة; network and programming labs), `management2@example.com` (الإدارة (الصيانة والقياس); maintenance and measurement labs), `technician@example.com` (مخبري, under `supervisor`) and `technician2@example.com` (مخبري 2, under `management2`). Usernames are the part before the `@`.
 
 ## Conventions
 
@@ -177,8 +177,16 @@ Within the data above (policies are the only place for permissions; requests enf
 | Users | all | own technicians | no |
 | Reports, lifecycle, dashboard, comments | yes | yes | yes |
 
-## Notifications
+## Departments, warranty and fault reports
 
+- Departments group labs (`labs.department_id`); only admins manage them and set a lab's department. Lists of departments follow `Department::visibleTo` (departments of the labs the user may see).
+- A device's operational life counts from `in_service_date`, or else `purchase_date` (`Device::lifetimeStartDate()`).
+- `faults.report_type` is breakdown, inspection needed or replacement needed. Only breakdowns change the device's status.
+- `faults.occurred_at` is typed in the institute's timezone and stored in the application's (`ReadsOccurrenceTime`); it defaults to now.
+- `maintenances.fault_id` links corrective maintenance to a fault of the same device; completing it does not resolve the fault.
+- `app:send-reminders` also warns admins and the lab's supervisor 30 days before a warranty expires.
+
+## Notifications
 Sent immediately (never queued) by `EventNotifier`, `AccountNotifier` and `InventoryNotifier` as `Activity` rows (translation key, params, url). Nobody is told about their own action; suspended users are skipped, except as the owner of a changed account.
 
 | Event | Recipients |
@@ -201,22 +209,24 @@ The reporter is included only while they can view the fault. Technicians and the
 | `auth.login` | none |
 | `dashboard` | `stats`, `recentDevices`, `recentFaults`, `upcomingMaintenances`, `overdueMaintenances`, `assignedFaults`, `devicesNearingEndOfLife`, `unreadNotificationsCount` |
 | `labs.index` | `labs` (paginator, `devices_count`) |
-| `labs.create`, `labs.edit` | `supervisors` (null unless admin), `technicians` (assignable), and `lab` on edit |
+| `departments.index` | `departments` (paginator, `labs_count`) |
+| `departments.create`, `departments.edit` | `department` on edit |
+| `labs.create`, `labs.edit` | `supervisors` and `departments` (null unless admin), `technicians` (assignable), and `lab` on edit |
 | `labs.show` | `lab`, `technicians` (assigned), `devices` (paginator) |
-| `devices.index` | `devices` (paginator), `filters`, `labs`, `statuses`, `types` |
+| `devices.index` | `devices` (paginator), `filters`, `labs`, `departments`, `statuses`, `types` |
 | `devices.create`, `devices.edit` | `labs`, `statuses`, `types`, and `device` on edit |
 | `devices.show` | `device`, `faults`, `maintenances` |
 | `fault-types.index` | `faultTypes` (paginator, `faults_count`) |
 | `fault-types.create`, `fault-types.edit` | `faultType` on edit |
-| `faults.index` | `faults` (paginator), `filters`, `statuses`, `severities`, `faultTypes`, `technicians`, `devices`, `stats` |
-| `faults.create` | `devices`, `selectedDeviceId`, `faultTypes`, `severities` |
-| `faults.show` | `fault` (with `comments.user`), `statuses`, `technicians` |
+| `faults.index` | `faults` (paginator), `filters`, `statuses`, `severities`, `faultTypes`, `reportTypes`, `technicians`, `devices`, `stats` |
+| `faults.create` | `devices`, `selectedDeviceId`, `faultTypes`, `severities`, `reportTypes` |
+| `faults.show` | `fault` (with `comments.user`), `maintenances` (linked), `statuses`, `technicians` |
 | `faults.edit` | `fault`, `faultTypes`, `severities` |
 | `maintenances.index` | `maintenances` (paginator), `filters`, `statuses`, `types`, `technicians`, `devices`, `stats`, `calibrationStats` and `calibrationRows` (null unless `type=calibration`), `schedule` (groups; null unless `type=preventive&status=scheduled`) |
-| `maintenances.create`, `maintenances.edit` | `devices`, `types`, `categories`, `technicians`, `selectedDeviceId` on create, `maintenance` on edit |
+| `maintenances.create`, `maintenances.edit` | `devices`, `types`, `categories`, `technicians`, `selectedDeviceId` and `linkedFault` on create, `maintenance` on edit |
 | `maintenances.show` | `maintenance` (with `comments.user`) |
 | `notifications.index` | `notifications` (paginator) |
-| `reports.index` | `filters`, `devicesByStatus`, `faultsBySeverity`, `faultsByType`, `mostFaultyDevices`, `maintenanceCostTotal`, `maintenanceCostByType`, `maintenanceCostByMonth`, `completedMaintenances`, `completedCalibrations`, `calibrationsByResult`, `devicesNearingEndOfLife` |
+| `reports.index` | `filters`, `devicesByStatus`, `faultsBySeverity`, `faultsByType`, `mostFaultyDevices`, `maintenanceCostTotal`, `maintenanceCostByType`, `maintenanceCostByMonth`, `completedMaintenances`, `completedCalibrations`, `calibrationsByResult`, `devicesNearingEndOfLife`, `departments`, `readinessByDepartment`, `readinessByLab`, `openReplacementReports` |
 | `lifecycle.index` | `devices` (paginator) |
 | `settings.edit` | `settings` |
 | `account.edit` | `user` |

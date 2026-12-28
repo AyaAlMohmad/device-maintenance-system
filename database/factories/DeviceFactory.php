@@ -30,6 +30,10 @@ class DeviceFactory extends Factory
             'purchase_date' => fake()->dateTimeBetween('-5 years', '-1 month'),
             'expected_lifetime_years' => fake()->numberBetween(6, 10),
             'status' => DeviceStatus::Working,
+            'in_service_date' => null,
+            'warranty_expires_on' => null,
+            'warranty_info' => null,
+            'location' => null,
         ];
     }
 

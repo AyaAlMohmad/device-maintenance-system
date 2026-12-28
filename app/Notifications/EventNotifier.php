@@ -38,7 +38,9 @@ class EventNotifier extends Notifier
     {
         $fault->loadMissing('device.lab.supervisor');
 
-        $this->announce($fault, $actor, 'fault_reported', [...$this->admins(), $fault->device->lab->supervisor]);
+        $event = $fault->isBreakdown() ? 'fault_reported' : "fault_reported_{$fault->report_type->value}";
+
+        $this->announce($fault, $actor, $event, [...$this->admins(), $fault->device->lab->supervisor]);
     }
 
     public function faultAssigned(Fault $fault, User $actor, ?int $previousId): void

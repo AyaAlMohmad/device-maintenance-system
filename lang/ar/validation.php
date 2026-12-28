@@ -63,6 +63,14 @@ return [
     */
 
     'attributes' => [
+        'department_id' => 'القسم',
+        'in_service_date' => 'تاريخ بدء الاستخدام',
+        'warranty_expires_on' => 'انتهاء الضمان',
+        'warranty_info' => 'معلومات الضمان',
+        'spare_parts' => 'قطع الغيار المستبدلة',
+        'occurred_at' => 'تاريخ حدوث العطل',
+        'report_type' => 'نوع البلاغ',
+        'fault_id' => 'العطل المرتبط',
         'username' => 'اسم المستخدم',
         'lab_ids' => 'المخابر المسندة',
         'technician_ids' => 'المخبريون المسؤولون',

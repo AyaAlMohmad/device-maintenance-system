@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\ReportFault;
 use App\Enums\DeviceStatus;
+use App\Enums\FaultReportType;
 use App\Enums\FaultSeverity;
 use App\Enums\FaultStatus;
 use App\Http\Requests\StoreFaultRequest;
@@ -25,7 +26,7 @@ class FaultController extends Controller
     {
         Gate::authorize('viewAny', Fault::class);
 
-        $filters = $request->only(['status', 'severity', 'device_id', 'fault_type_id', 'assigned_to']);
+        $filters = $request->only(['status', 'severity', 'device_id', 'fault_type_id', 'assigned_to', 'report_type']);
 
         return view('faults.index', [
             'faults' => Fault::with(['device.lab', 'faultType', 'reporter', 'technician'])
@@ -38,6 +39,7 @@ class FaultController extends Controller
             'filters' => $filters,
             'statuses' => FaultStatus::options(),
             'severities' => FaultSeverity::options(),
+            'reportTypes' => FaultReportType::options(),
             'faultTypes' => FaultType::orderBy('name')->get(['id', 'name']),
             'technicians' => User::techniciansVisibleTo($request->user())->orderBy('name')->get(['id', 'name']),
             'devices' => Device::visibleTo($request->user())->orderBy('name')->get(['id', 'name', 'serial_number']),
@@ -59,12 +61,13 @@ class FaultController extends Controller
             'selectedDeviceId' => $devices->find($request->integer('device_id'))?->id,
             'faultTypes' => FaultType::orderBy('name')->get(['id', 'name']),
             'severities' => FaultSeverity::options(),
+            'reportTypes' => FaultReportType::options(),
         ]);
     }
 
     public function store(StoreFaultRequest $request, ReportFault $reportFault): RedirectResponse
     {
-        $fault = $reportFault->handle($request->user(), $request->validated());
+        $fault = $reportFault->handle($request->user(), $request->faultData());
 
         return redirect()->route('faults.show', $fault)->with('success', __('messages.fault.reported'));
     }
@@ -75,6 +78,7 @@ class FaultController extends Controller
 
         return view('faults.show', [
             'fault' => $fault->load(['device.lab', 'faultType', 'reporter', 'technician', 'comments.user']),
+            'maintenances' => $fault->maintenances()->visibleTo($request->user())->with('technician')->latest('scheduled_date')->get(),
             'statuses' => FaultStatus::options(),
             'technicians' => User::techniciansAssignableBy($request->user())->orderBy('name')->get(['id', 'name']),
         ]);
@@ -93,7 +97,7 @@ class FaultController extends Controller
 
     public function update(UpdateFaultRequest $request, Fault $fault, EventNotifier $notifier): RedirectResponse
     {
-        $fault->update($request->validated());
+        $fault->update($request->faultData());
 
         if ($fault->wasChanged()) {
             $notifier->faultUpdated($fault, $request->user());
@@ -109,7 +113,7 @@ class FaultController extends Controller
         DB::transaction(function () use ($fault): void {
             $fault->delete();
 
-            if ($fault->device->status !== DeviceStatus::OutOfService) {
+            if ($fault->isBreakdown() && $fault->device->status !== DeviceStatus::OutOfService) {
                 $fault->device->refreshStatusFromFaults();
             }
         });

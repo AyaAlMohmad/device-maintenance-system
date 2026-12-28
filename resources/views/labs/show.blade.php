@@ -17,6 +17,7 @@
 
   <article class="panel">
     <dl class="details">
+      <div><dt>{{ __('ui.fields.department') }}</dt><dd>{{ $lab->department?->name ?? __('ui.common.none') }}</dd></div>
       <div><dt>{{ __('ui.fields.location') }}</dt><dd>{{ $lab->location ?? __('ui.common.none') }}</dd></div>
       <div><dt>{{ __('ui.fields.supervisor') }}</dt><dd>{{ $lab->supervisor?->name ?? __('ui.common.none') }}</dd></div>
       <div><dt>{{ __('ui.fields.description') }}</dt><dd>{{ $lab->description ?? __('ui.common.none') }}</dd></div>

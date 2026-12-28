@@ -35,6 +35,14 @@ class LabPolicy
         return $user->isAdmin();
     }
 
+    /**
+     * Whether the user may choose which department a lab belongs to.
+     */
+    public function assignDepartment(User $user): bool
+    {
+        return $user->isAdmin();
+    }
+
     public function delete(User $user, Lab $lab): bool
     {
         return $user->isAdmin();

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\FaultReportType;
 use App\Enums\FaultSeverity;
 use App\Enums\FaultStatus;
 use Database\Factories\FaultFactory;
@@ -11,9 +12,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
-#[Fillable(['device_id', 'fault_type_id', 'reported_by', 'assigned_to', 'description', 'severity', 'status', 'resolution_notes', 'resolved_at'])]
+#[Fillable(['device_id', 'fault_type_id', 'report_type', 'occurred_at', 'reported_by', 'assigned_to', 'description', 'severity', 'status', 'resolution_notes', 'resolved_at'])]
 class Fault extends Model
 {
     /** @use HasFactory<FaultFactory> */
@@ -26,6 +28,7 @@ class Fault extends Model
      */
     protected $attributes = [
         'status' => FaultStatus::Pending->value,
+        'report_type' => FaultReportType::Breakdown->value,
     ];
 
     /**
@@ -65,6 +68,21 @@ class Fault extends Model
     }
 
     /**
+     * Get the corrective maintenances scheduled for the fault.
+     *
+     * @return HasMany<Maintenance, $this>
+     */
+    public function maintenances(): HasMany
+    {
+        return $this->hasMany(Maintenance::class);
+    }
+
+    public function isBreakdown(): bool
+    {
+        return $this->report_type === FaultReportType::Breakdown;
+    }
+
+    /**
      * @return MorphMany<Comment, $this>
      */
     public function comments(): MorphMany
@@ -87,12 +105,12 @@ class Fault extends Model
      * Apply the list filters sent by the faults index page.
      *
      * @param  Builder<Fault>  $query
-     * @param  array{status?: string|null, severity?: string|null, device_id?: int|string|null, fault_type_id?: int|string|null, assigned_to?: int|string|null}  $filters
+     * @param  array{status?: string|null, severity?: string|null, device_id?: int|string|null, fault_type_id?: int|string|null, assigned_to?: int|string|null, report_type?: string|null}  $filters
      */
     #[Scope]
     protected function filter(Builder $query, array $filters): void
     {
-        foreach (['status', 'severity', 'device_id', 'fault_type_id', 'assigned_to'] as $column) {
+        foreach (['status', 'severity', 'device_id', 'fault_type_id', 'assigned_to', 'report_type'] as $column) {
             $query->when($filters[$column] ?? null, fn (Builder $query, int|string $value) => $query->where($column, $value));
         }
     }
@@ -155,6 +173,8 @@ class Fault extends Model
             'reported_by' => 'integer',
             'assigned_to' => 'integer',
             'severity' => FaultSeverity::class,
+            'report_type' => FaultReportType::class,
+            'occurred_at' => 'datetime',
             'status' => FaultStatus::class,
             'resolved_at' => 'datetime',
         ];

@@ -9,14 +9,15 @@ use App\Models\User;
 use App\Notifications\DeviceReplacementReminder;
 use App\Notifications\EventNotifier;
 use App\Notifications\MaintenanceReminder;
+use App\Notifications\WarrantyExpiryReminder;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Notifications\Notification;
 
-#[Signature('app:send-reminders {--days=7 : Days ahead to look for upcoming maintenance and calibration} {--replacement-days=90 : Days ahead to look for devices reaching the end of their expected life}')]
-#[Description('Notify users of upcoming or overdue maintenance and calibration, and of devices nearing the end of their expected life')]
+#[Signature('app:send-reminders {--days=7 : Days ahead to look for upcoming maintenance and calibration} {--replacement-days=90 : Days ahead to look for devices reaching the end of their expected life} {--warranty-days=30 : Days ahead to look for warranties running out}')]
+#[Description('Notify users of upcoming or overdue maintenance and calibration, of devices nearing the end of their expected life and of warranties about to expire')]
 class SendReminders extends Command
 {
     /**
@@ -45,6 +46,16 @@ class SendReminders extends Command
                 $recipients = EventNotifier::eligible($admins->concat([$device->lab->supervisor]), $device);
 
                 $sent += $this->notify($recipients, new DeviceReplacementReminder($device), 'device_id', $device->id);
+            });
+
+        Device::with('lab.supervisor')
+            ->whereDate('warranty_expires_on', '>=', today())
+            ->whereDate('warranty_expires_on', '<=', today()->addDays((int) $this->option('warranty-days')))
+            ->get()
+            ->each(function (Device $device) use ($admins, &$sent): void {
+                $recipients = EventNotifier::eligible($admins->concat([$device->lab->supervisor]), $device);
+
+                $sent += $this->notify($recipients, new WarrantyExpiryReminder($device), 'device_id', $device->id);
             });
 
         $this->info("Sent {$sent} reminders.");

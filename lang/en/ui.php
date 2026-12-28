@@ -9,6 +9,7 @@ return [
     ],
 
     'nav' => [
+        'departments' => 'Departments',
         'system_settings' => 'System settings',
         'settings' => 'Settings',
         'main' => 'Main menu',
@@ -57,6 +58,16 @@ return [
     ],
 
     'fields' => [
+        'labs_count' => 'Labs',
+        'in_service_date' => 'In service since',
+        'service_start' => 'Start of service',
+        'warranty_expires_on' => 'Warranty expires on',
+        'warranty_info' => 'Warranty details',
+        'location_in_lab' => 'Location in the lab',
+        'spare_parts' => 'Replaced spare parts',
+        'occurred_at' => 'Occurred on',
+        'report_type' => 'Report type',
+        'fault' => 'Linked fault',
         'technicians' => 'Assigned lab staff',
         'technicians_count' => 'Lab staff',
         'assigned_labs' => 'Assigned labs',
@@ -163,6 +174,7 @@ return [
     ],
 
     'devices' => [
+        'warranty' => 'Warranty',
         'assigned_to_you' => 'Assigned to you',
         'title' => 'Device management',
         'subtitle' => 'Add devices, update their data and follow their status.',
@@ -186,6 +198,8 @@ return [
     ],
 
     'faults' => [
+        'linked_maintenances' => 'Linked maintenance',
+        'schedule_corrective' => 'Schedule corrective maintenance',
         'total' => 'Total faults',
         'title' => 'Fault management',
         'subtitle' => 'Report technical problems, classify them and follow their repair.',
@@ -197,6 +211,8 @@ return [
     ],
 
     'maintenances' => [
+        'linked_fault' => 'Repairs report #:id',
+        'corrective_title' => 'Corrective maintenance for report #:id',
         'total' => 'Maintenance records',
         'this_month' => 'This month',
         'in_progress' => 'In progress',
@@ -227,6 +243,13 @@ return [
     ],
 
     'reports' => [
+        'readiness_by_department' => 'Readiness by department',
+        'readiness_by_lab' => 'Readiness by lab',
+        'devices_total' => 'Devices',
+        'devices_working' => 'Working',
+        'devices_faulty' => 'Faulty or under maintenance',
+        'readiness' => 'Readiness',
+        'open_replacements' => 'Open replacement requests',
         'eyebrow' => 'Data analysis',
         'title' => 'Reports and statistics',
         'subtitle' => 'Summaries that support technical and administrative decisions.',
@@ -262,6 +285,7 @@ return [
     ],
 
     'lifecycle' => [
+        'start_year' => 'In service since',
         'eyebrow' => 'Replacement planning',
         'title' => 'Device lifetime',
         'subtitle' => 'Follow operating life and the expected end of service.',
@@ -310,6 +334,14 @@ return [
         'supervisor' => 'Only data from your labs is shown.',
         'technician' => 'Only your assigned labs and tasks are shown.',
         'unassigned' => 'You are not linked to management yet, so only your tasks and the faults you reported are shown.',
+    ],
+
+    'departments' => [
+        'title' => 'Departments',
+        'subtitle' => 'The departments of the institute that labs belong to.',
+        'create' => 'Add department',
+        'edit' => 'Edit department',
+        'none' => 'No department',
     ],
 
 ];

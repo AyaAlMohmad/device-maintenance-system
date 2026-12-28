@@ -29,6 +29,7 @@ class CompleteMaintenanceRequest extends FormRequest
             'performed_by' => ['nullable', 'string', 'max:255'],
             'cost' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'spare_parts' => ['nullable', 'string', 'max:1000'],
         ];
     }
 }

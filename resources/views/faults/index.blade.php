@@ -33,6 +33,12 @@
         <option value="{{ $value }}" @selected(($filters['status'] ?? '') === $value)>{{ $label }}</option>
       @endforeach
     </select>
+    <select name="report_type">
+      <option value="">{{ __('ui.fields.report_type') }}: {{ __('ui.common.all') }}</option>
+      @foreach ($reportTypes as $value => $label)
+        <option value="{{ $value }}" @selected(($filters['report_type'] ?? '') === $value)>{{ $label }}</option>
+      @endforeach
+    </select>
     <select name="severity">
       <option value="">{{ __('ui.fields.severity') }}: {{ __('ui.common.all') }}</option>
       @foreach ($severities as $value => $label)

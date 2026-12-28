@@ -21,6 +21,7 @@ class LabFactory extends Factory
             'name' => 'Lab '.fake()->unique()->numberBetween(1, 9999),
             'location' => fake()->optional()->bothify('Building ?, Floor #'),
             'description' => fake()->optional()->sentence(),
+            'department_id' => null,
         ];
     }
 }

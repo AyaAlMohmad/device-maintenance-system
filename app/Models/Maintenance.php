@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
-#[Fillable(['device_id', 'technician_id', 'type', 'category', 'title', 'description', 'scheduled_date', 'interval_days', 'status', 'completed_at', 'result', 'performed_by', 'cost', 'notes'])]
+#[Fillable(['device_id', 'fault_id', 'spare_parts', 'technician_id', 'type', 'category', 'title', 'description', 'scheduled_date', 'interval_days', 'status', 'completed_at', 'result', 'performed_by', 'cost', 'notes'])]
 class Maintenance extends Model
 {
     /** @use HasFactory<MaintenanceFactory> */
@@ -37,6 +37,16 @@ class Maintenance extends Model
     public function device(): BelongsTo
     {
         return $this->belongsTo(Device::class);
+    }
+
+    /**
+     * Get the fault the corrective maintenance repairs.
+     *
+     * @return BelongsTo<Fault, $this>
+     */
+    public function fault(): BelongsTo
+    {
+        return $this->belongsTo(Fault::class);
     }
 
     /**
@@ -67,6 +77,14 @@ class Maintenance extends Model
 
             if (! $maintenance->isCalibration()) {
                 $maintenance->performed_by = null;
+            }
+
+            // Only corrective work repairs a fault, and only one of the same device.
+            if ($maintenance->fault_id !== null && (
+                $maintenance->type !== MaintenanceType::Corrective
+                || ($maintenance->isDirty('device_id') && $maintenance->fault()->value('device_id') !== $maintenance->device_id)
+            )) {
+                $maintenance->fault_id = null;
             }
         });
     }
@@ -165,6 +183,7 @@ class Maintenance extends Model
     {
         return [
             'device_id' => 'integer',
+            'fault_id' => 'integer',
             'technician_id' => 'integer',
             'scheduled_date' => 'date',
             'completed_at' => 'datetime',

@@ -13,6 +13,16 @@
       <x-field-error field="device_id" />
     </label>
   @endunless
+  @unless ($fault)
+    <label>{{ __('ui.fields.report_type') }}
+      <select name="report_type">
+        @foreach ($reportTypes as $value => $label)
+          <option value="{{ $value }}" @selected(old('report_type', 'breakdown') === $value)>{{ $label }}</option>
+        @endforeach
+      </select>
+      <x-field-error field="report_type" />
+    </label>
+  @endunless
   <label>{{ __('ui.fields.fault_type') }} *
     <select name="fault_type_id" required>
       <option value="">{{ __('ui.common.choose') }}</option>
@@ -29,6 +39,13 @@
       @endforeach
     </select>
     <x-field-error field="severity" />
+  </label>
+  @php
+      $timezone = App\Models\Setting::values()['timezone'];
+  @endphp
+  <label>{{ __('ui.fields.occurred_at') }}
+    <input type="datetime-local" name="occurred_at" value="{{ old('occurred_at', $fault?->occurred_at?->copy()->setTimezone($timezone)->format('Y-m-d\TH:i')) }}" max="{{ now($timezone)->format('Y-m-d\TH:i') }}">
+    <x-field-error field="occurred_at" />
   </label>
   <label class="full-field">{{ __('ui.fields.description') }} *
     <textarea name="description" rows="4" maxlength="2000" required>{{ old('description', $fault?->description) }}</textarea>

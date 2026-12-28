@@ -47,6 +47,22 @@
     <input type="date" name="purchase_date" value="{{ old('purchase_date', $device?->purchase_date?->toDateString()) }}" max="{{ today()->toDateString() }}">
     <x-field-error field="purchase_date" />
   </label>
+  <label>{{ __('ui.fields.in_service_date') }}
+    <input type="date" name="in_service_date" value="{{ old('in_service_date', $device?->in_service_date?->toDateString()) }}" max="{{ today()->toDateString() }}">
+    <x-field-error field="in_service_date" />
+  </label>
+  <label>{{ __('ui.fields.location_in_lab') }}
+    <input type="text" name="location" value="{{ old('location', $device?->location) }}" maxlength="255">
+    <x-field-error field="location" />
+  </label>
+  <label>{{ __('ui.fields.warranty_expires_on') }}
+    <input type="date" name="warranty_expires_on" value="{{ old('warranty_expires_on', $device?->warranty_expires_on?->toDateString()) }}">
+    <x-field-error field="warranty_expires_on" />
+  </label>
+  <label>{{ __('ui.fields.warranty_info') }}
+    <input type="text" name="warranty_info" value="{{ old('warranty_info', $device?->warranty_info) }}" maxlength="255">
+    <x-field-error field="warranty_info" />
+  </label>
   <label>{{ __('ui.fields.expected_lifetime_years') }}
     <input type="number" name="expected_lifetime_years" value="{{ old('expected_lifetime_years', $device?->expected_lifetime_years) }}" min="1" max="50">
     <x-field-error field="expected_lifetime_years" />

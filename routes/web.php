@@ -5,6 +5,7 @@ use App\Http\Controllers\AccountPasswordController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\FaultAssignmentController;
 use App\Http\Controllers\FaultController;
@@ -39,6 +40,7 @@ Route::middleware('auth')->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     Route::resource('labs', LabController::class);
+    Route::resource('departments', DepartmentController::class)->except('show');
     Route::resource('devices', DeviceController::class);
     Route::resource('fault-types', FaultTypeController::class)->except('show');
     Route::resource('users', UserController::class)->except('show');

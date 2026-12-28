@@ -40,6 +40,9 @@ class LabRequest extends FormRequest
             'name' => ['required', 'string', 'max:255', Rule::unique('labs')->ignore($this->route('lab'))],
             'location' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
+            'department_id' => $this->user()->can('assignDepartment', Lab::class)
+                ? ['nullable', Rule::exists('departments', 'id')]
+                : ['exclude'],
             'supervisor_id' => $this->user()->can('assignSupervisor', Lab::class)
                 ? ['nullable', Rule::exists('users', 'id')->where('role', UserRole::Supervisor)]
                 : ['exclude'],

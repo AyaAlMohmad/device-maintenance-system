@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\FaultReportType;
 use App\Enums\FaultSeverity;
 use App\Enums\FaultStatus;
 use App\Models\Device;
@@ -29,6 +30,8 @@ class FaultFactory extends Factory
             'description' => fake()->sentence(),
             'severity' => FaultSeverity::Medium,
             'status' => FaultStatus::Pending,
+            'report_type' => FaultReportType::Breakdown,
+            'occurred_at' => null,
         ];
     }
 

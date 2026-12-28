@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\DeviceStatus;
 use App\Enums\DeviceType;
 use App\Http\Requests\DeviceRequest;
+use App\Models\Department;
 use App\Models\Device;
 use App\Models\Lab;
 use App\Models\User;
@@ -21,12 +22,13 @@ class DeviceController extends Controller
     {
         Gate::authorize('viewAny', Device::class);
 
-        $filters = $request->only(['search', 'lab_id', 'status', 'type']);
+        $filters = $request->only(['search', 'lab_id', 'department_id', 'status', 'type']);
 
         return view('devices.index', [
-            'devices' => Device::with('lab')->withExists(['faults', 'maintenances'])->visibleTo($request->user())->filter($filters)->orderBy('name')->orderBy('id')->paginate(15)->withQueryString(),
+            'devices' => Device::with('lab.department')->withExists(['faults', 'maintenances'])->visibleTo($request->user())->filter($filters)->orderBy('name')->orderBy('id')->paginate(15)->withQueryString(),
             'filters' => $filters,
             'labs' => Lab::visibleTo($request->user())->orderBy('name')->get(['id', 'name']),
+            'departments' => Department::visibleTo($request->user())->orderBy('name')->get(['id', 'name']),
             'statuses' => DeviceStatus::options(),
             'types' => DeviceType::options(),
         ]);
@@ -52,7 +54,7 @@ class DeviceController extends Controller
         Gate::authorize('view', $device);
 
         return view('devices.show', [
-            'device' => $device->load('lab.supervisor'),
+            'device' => $device->load(['lab.supervisor', 'lab.department']),
             'faults' => $device->faults()->chaperone('device')->visibleTo($request->user())->with(['faultType', 'reporter', 'technician'])->latest()->latest('id')->get(),
             'maintenances' => $device->maintenances()->chaperone('device')->visibleTo($request->user())->with('technician')->latest('scheduled_date')->get(),
         ]);

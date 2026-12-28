@@ -6,6 +6,7 @@
         <th>{{ __('ui.fields.name') }}</th>
         <th>{{ __('ui.fields.type') }}</th>
         <th>{{ __('ui.fields.lab') }}</th>
+        <th>{{ __('ui.fields.department') }}</th>
         <th>{{ __('ui.fields.status') }}</th>
         <th>{{ __('ui.fields.purchase_date') }}</th>
         <th>{{ __('ui.fields.remaining_life') }}</th>
@@ -19,6 +20,7 @@
           <td><a href="{{ route('devices.show', $device) }}">{{ $device->name }}</a> <x-task-badge :device="$device" /></td>
           <td>{{ $device->type->label() }}</td>
           <td>{{ $device->lab->name }}</td>
+          <td>{{ $device->lab->department?->name ?? __('ui.common.none') }}</td>
           <td><x-badge :value="$device->status" /></td>
           <td>{{ $device->purchase_date?->toDateString() ?? __('ui.common.none') }}</td>
           <td><x-lifetime :device="$device" /></td>
@@ -35,7 +37,7 @@
           </td>
         </tr>
       @empty
-        <tr><td colspan="8">{{ __('ui.common.empty') }}</td></tr>
+        <tr><td colspan="9">{{ __('ui.common.empty') }}</td></tr>
       @endforelse
     </tbody>
   </table>

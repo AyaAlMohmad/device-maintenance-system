@@ -71,4 +71,16 @@ return [
         'unscheduled' => 'Not scheduled',
     ],
 
+    'fault_report_type' => [
+        'breakdown' => 'Breakdown',
+        'inspection_needed' => 'Needs inspection',
+        'replacement_needed' => 'Needs replacement',
+    ],
+
+    'warranty_status' => [
+        'valid' => 'Valid',
+        'expiring' => 'Expires soon',
+        'expired' => 'Expired',
+    ],
+
 ];

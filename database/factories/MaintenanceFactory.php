@@ -26,6 +26,8 @@ class MaintenanceFactory extends Factory
             'description' => fake()->optional()->sentence(),
             'scheduled_date' => today()->addDays(3),
             'status' => MaintenanceStatus::Scheduled,
+            'spare_parts' => null,
+            'fault_id' => null,
         ];
     }
 

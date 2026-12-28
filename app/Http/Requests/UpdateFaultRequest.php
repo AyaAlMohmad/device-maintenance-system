@@ -9,6 +9,8 @@ use Illuminate\Validation\Rule;
 
 class UpdateFaultRequest extends FormRequest
 {
+    use ReadsOccurrenceTime;
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -28,6 +30,7 @@ class UpdateFaultRequest extends FormRequest
             'fault_type_id' => ['required', Rule::exists('fault_types', 'id')],
             'description' => ['required', 'string', 'max:2000'],
             'severity' => ['required', Rule::enum(FaultSeverity::class)],
+            'occurred_at' => $this->occurredAtRules(),
         ];
     }
 }

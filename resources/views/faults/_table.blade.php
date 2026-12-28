@@ -12,7 +12,7 @@
         <th>{{ __('ui.fields.fault_type') }}</th>
         <th>{{ __('ui.fields.severity') }}</th>
         <th>{{ __('ui.fields.technician') }}</th>
-        <th>{{ __('ui.fields.reported_at') }}</th>
+        <th>{{ __('ui.fields.occurred_at') }}</th>
         <th>{{ __('ui.fields.status') }}</th>
         <th>{{ __('ui.common.actions') }}</th>
       </tr>
@@ -24,10 +24,10 @@
           @unless ($hideDevice)
             <td><x-device-link :device="$fault->device" /><br><small>{{ $fault->device->lab->name }}</small></td>
           @endunless
-          <td>{{ $fault->faultType->name }}</td>
+          <td>{{ $fault->faultType->name }} <x-badge :value="$fault->report_type" /></td>
           <td><x-badge :value="$fault->severity" /></td>
           <td>{{ $fault->technician?->name ?? __('ui.common.unassigned') }}</td>
-          <td><x-datetime :value="$fault->created_at" format="Y-m-d" /></td>
+          <td><x-datetime :value="$fault->occurred_at ?? $fault->created_at" format="Y-m-d" /></td>
           <td><x-badge :value="$fault->status" /></td>
           <td>
             <div class="actions">

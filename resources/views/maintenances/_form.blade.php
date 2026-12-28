@@ -1,6 +1,7 @@
 @php
     $maintenance ??= null;
     $selectedDeviceId ??= null;
+    $linkedFault ??= null;
 @endphp
 <div class="form-grid">
   @if ($maintenance)
@@ -11,6 +12,15 @@
         @endforeach
       </select>
       <x-field-error field="device_id" />
+    </label>
+  @elseif ($linkedFault)
+    <label class="full-field">{{ __('ui.fields.device') }}
+      <input type="text" value="{{ $devices->find($linkedFault->device_id)?->name }}" disabled>
+      <input type="hidden" name="device_ids[]" value="{{ $linkedFault->device_id }}">
+      <input type="hidden" name="fault_id" value="{{ $linkedFault->id }}">
+      <small>{{ __('ui.maintenances.linked_fault', ['id' => $linkedFault->id]) }}</small>
+      <x-field-error field="fault_id" />
+      <x-field-error field="device_ids.0" />
     </label>
   @else
     <label class="full-field">{{ __('ui.fields.devices') }} *
@@ -25,14 +35,21 @@
       <x-field-error field="device_id" />
     </label>
   @endif
-  <label>{{ __('ui.fields.type') }}
-    <select name="type">
-      @foreach ($types as $value => $label)
-        <option value="{{ $value }}" @selected(old('type', $maintenance?->type->value) === $value)>{{ $label }}</option>
-      @endforeach
-    </select>
-    <x-field-error field="type" />
-  </label>
+  @if ($linkedFault)
+    <label>{{ __('ui.fields.type') }}
+      <input type="text" value="{{ App\Enums\MaintenanceType::Corrective->label() }}" disabled>
+      <input type="hidden" name="type" value="{{ App\Enums\MaintenanceType::Corrective->value }}">
+    </label>
+  @else
+    <label>{{ __('ui.fields.type') }}
+      <select name="type">
+        @foreach ($types as $value => $label)
+          <option value="{{ $value }}" @selected(old('type', $maintenance?->type->value) === $value)>{{ $label }}</option>
+        @endforeach
+      </select>
+      <x-field-error field="type" />
+    </label>
+  @endif
   <label>{{ __('ui.fields.category') }}
     <select name="category">
       <option value="">{{ __('ui.common.none') }}</option>
@@ -47,7 +64,7 @@
     <x-field-error field="performed_by" />
   </label>
   <label>{{ __('ui.fields.title') }} *
-    <input type="text" name="title" value="{{ old('title', $maintenance?->title) }}" maxlength="255" required>
+    <input type="text" name="title" value="{{ old('title', $maintenance?->title ?? ($linkedFault ? __('ui.maintenances.corrective_title', ['id' => $linkedFault->id]) : null)) }}" maxlength="255" required>
     <x-field-error field="title" />
   </label>
   <label>{{ __('ui.fields.technician') }}
@@ -83,6 +100,10 @@
   <label class="full-field">{{ __('ui.fields.description') }}
     <textarea name="description" rows="3" maxlength="2000">{{ old('description', $maintenance?->description) }}</textarea>
     <x-field-error field="description" />
+  </label>
+  <label class="full-field">{{ __('ui.fields.spare_parts') }}
+    <textarea name="spare_parts" rows="2" maxlength="1000">{{ old('spare_parts', $maintenance?->spare_parts) }}</textarea>
+    <x-field-error field="spare_parts" />
   </label>
 </div>
 <div class="modal-actions">

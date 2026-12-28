@@ -23,6 +23,7 @@ return [
     ],
 
     'fault' => [
+        'occurred_in_future' => 'The fault cannot have occurred in the future.',
         'reported' => 'The fault was reported.',
         'updated' => 'The fault was updated.',
         'deleted' => 'The fault was deleted.',
@@ -46,6 +47,9 @@ return [
     ],
 
     'notification' => [
+        'warranty_expiry' => 'The warranty of :device expires on :date.',
+        'fault_reported_inspection_needed' => ':user reported that :device needs inspection.',
+        'fault_reported_replacement_needed' => ':user reported that :device needs replacement.',
         'fault_assigned_other' => ':user assigned the fault on :device to :technician.',
         'fault_unassigned_you' => ':user removed you from the fault on :device.',
         'fault_unassigned' => ':user unassigned the fault on :device.',
@@ -114,6 +118,12 @@ return [
         'password_updated' => 'Your password was changed.',
         'deleted' => 'Your account was deleted.',
         'last_admin' => 'The last active System Admin account cannot be deleted.',
+    ],
+
+    'department' => [
+        'created' => 'The department was created.',
+        'updated' => 'The department was updated.',
+        'deleted' => 'The department was deleted.',
     ],
 
 ];

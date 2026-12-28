@@ -17,7 +17,7 @@
         <thead>
           <tr>
             <th>{{ __('ui.fields.device') }}</th>
-            <th>{{ __('ui.lifecycle.purchase_year') }}</th>
+            <th>{{ __('ui.lifecycle.start_year') }}</th>
             <th>{{ __('ui.lifecycle.expected_years') }}</th>
             <th>{{ __('ui.lifecycle.used_years') }}</th>
             <th>{{ __('ui.fields.remaining_life') }}</th>
@@ -28,7 +28,7 @@
           @forelse ($devices as $device)
             <tr>
               <td><a href="{{ route('devices.show', $device) }}">{{ $device->name }}</a> <x-task-badge :device="$device" /><br><small>{{ $device->lab->name }}</small></td>
-              <td>{{ $device->purchase_date?->year ?? __('ui.common.none') }}</td>
+              <td>{{ $device->lifetimeStartDate()?->year ?? __('ui.common.none') }}</td>
               <td>{{ $device->expected_lifetime_years ?? __('ui.common.none') }}</td>
               <td>{{ $device->usedLifetimeYears() ?? __('ui.common.none') }}</td>
               <td><x-lifetime :device="$device" :bar="false" /></td>

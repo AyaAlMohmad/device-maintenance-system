@@ -27,6 +27,12 @@
         <option value="{{ $value }}" @selected(($filters['type'] ?? '') === $value)>{{ $label }}</option>
       @endforeach
     </select>
+    <select name="department_id">
+      <option value="">{{ __('ui.fields.department') }}: {{ __('ui.common.all') }}</option>
+      @foreach ($departments as $department)
+        <option value="{{ $department->id }}" @selected(($filters['department_id'] ?? '') == $department->id)>{{ $department->name }}</option>
+      @endforeach
+    </select>
     <select name="lab_id">
       <option value="">{{ __('ui.fields.lab') }}: {{ __('ui.common.all') }}</option>
       @foreach ($labs as $lab)

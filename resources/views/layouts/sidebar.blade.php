@@ -27,6 +27,9 @@
       <a @class(['nav-link', 'active' => request()->routeIs('reports.*')]) href="{{ route('reports.index') }}"><span class="nav-icon">▤</span>{{ __('ui.nav.reports') }}</a>
     @endcan
     <div class="side-label side-label-spaced">{{ __('ui.nav.management') }}</div>
+    @can('viewAny', App\Models\Department::class)
+      <a @class(['nav-link', 'active' => request()->routeIs('departments.*')]) href="{{ route('departments.index') }}"><span class="nav-icon">▥</span>{{ __('ui.nav.departments') }}</a>
+    @endcan
     @can('viewAny', App\Models\Lab::class)
       <a @class(['nav-link', 'active' => request()->routeIs('labs.*')]) href="{{ route('labs.index') }}"><span class="nav-icon">⌂</span>{{ __('ui.nav.labs') }}</a>
     @endcan

@@ -71,4 +71,16 @@ return [
         'unscheduled' => 'غير مجدولة',
     ],
 
+    'fault_report_type' => [
+        'breakdown' => 'عطل',
+        'inspection_needed' => 'يحتاج فحصاً',
+        'replacement_needed' => 'يحتاج استبدالاً',
+    ],
+
+    'warranty_status' => [
+        'valid' => 'ساري',
+        'expiring' => 'ينتهي قريباً',
+        'expired' => 'منتهي',
+    ],
+
 ];

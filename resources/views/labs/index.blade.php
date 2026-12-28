@@ -19,6 +19,7 @@
         <thead>
           <tr>
             <th>{{ __('ui.fields.name') }}</th>
+            <th>{{ __('ui.fields.department') }}</th>
             <th>{{ __('ui.fields.location') }}</th>
             <th>{{ __('ui.fields.supervisor') }}</th>
             <th>{{ __('ui.fields.devices_count') }}</th>
@@ -30,6 +31,7 @@
           @forelse ($labs as $lab)
             <tr>
               <td><a href="{{ route('labs.show', $lab) }}">{{ $lab->name }}</a></td>
+              <td>{{ $lab->department?->name ?? __('ui.common.none') }}</td>
               <td>{{ $lab->location ?? __('ui.common.none') }}</td>
               <td>{{ $lab->supervisor?->name ?? __('ui.common.none') }}</td>
               <td>{{ $lab->devices_count }}</td>
@@ -47,7 +49,7 @@
               </td>
             </tr>
           @empty
-            <tr><td colspan="6">{{ __('ui.common.empty') }}</td></tr>
+            <tr><td colspan="7">{{ __('ui.common.empty') }}</td></tr>
           @endforelse
         </tbody>
       </table>

@@ -23,6 +23,7 @@ return [
     ],
 
     'fault' => [
+        'occurred_in_future' => 'لا يمكن أن يكون تاريخ حدوث العطل في المستقبل.',
         'reported' => 'تم تسجيل العطل.',
         'updated' => 'تم تعديل العطل.',
         'deleted' => 'تم حذف العطل.',
@@ -46,6 +47,9 @@ return [
     ],
 
     'notification' => [
+        'warranty_expiry' => 'ينتهي ضمان الجهاز :device بتاريخ :date.',
+        'fault_reported_inspection_needed' => 'أبلغ :user أن الجهاز :device يحتاج فحصاً.',
+        'fault_reported_replacement_needed' => 'أبلغ :user أن الجهاز :device يحتاج استبدالاً.',
         'fault_assigned_other' => 'قام :user بإسناد العطل في الجهاز :device إلى :technician.',
         'fault_unassigned_you' => 'قام :user بإلغاء تكليفك بالعطل في الجهاز :device.',
         'fault_unassigned' => 'قام :user بإلغاء تكليف المخبري بالعطل في الجهاز :device.',
@@ -114,6 +118,12 @@ return [
         'password_updated' => 'تم تغيير كلمة المرور.',
         'deleted' => 'تم حذف حسابك.',
         'last_admin' => 'لا يمكن حذف آخر حساب مدير نظام فعّال.',
+    ],
+
+    'department' => [
+        'created' => 'تم إنشاء القسم.',
+        'updated' => 'تم تعديل القسم.',
+        'deleted' => 'تم حذف القسم.',
     ],
 
 ];

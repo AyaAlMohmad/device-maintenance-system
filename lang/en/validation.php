@@ -198,6 +198,14 @@ return [
     */
 
     'attributes' => [
+        'department_id' => 'department',
+        'in_service_date' => 'in service date',
+        'warranty_expires_on' => 'warranty expiry date',
+        'warranty_info' => 'warranty details',
+        'spare_parts' => 'spare parts',
+        'occurred_at' => 'occurrence date',
+        'report_type' => 'report type',
+        'fault_id' => 'linked fault',
         'supervisor_id' => 'management',
         'manager_id' => 'responsible management',
         'technician_id' => 'lab staff',

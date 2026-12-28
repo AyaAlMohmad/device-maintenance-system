@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'location', 'description', 'supervisor_id'])]
+#[Fillable(['name', 'location', 'description', 'supervisor_id', 'department_id'])]
 class Lab extends Model
 {
     /** @use HasFactory<LabFactory> */
@@ -27,12 +27,21 @@ class Lab extends Model
     }
 
     /**
+     * @return BelongsTo<Department, $this>
+     */
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
             'supervisor_id' => 'integer',
+            'department_id' => 'integer',
         ];
     }
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\SaveLab;
 use App\Enums\UserRole;
 use App\Http\Requests\LabRequest;
+use App\Models\Department;
 use App\Models\Lab;
 use App\Models\User;
 use App\Notifications\InventoryNotifier;
@@ -21,7 +22,7 @@ class LabController extends Controller
         Gate::authorize('viewAny', Lab::class);
 
         return view('labs.index', [
-            'labs' => Lab::visibleTo($request->user())->with('supervisor')->withCount(['devices', 'technicians' => fn ($query) => $query->whereColumn('users.manager_id', 'labs.supervisor_id')])->orderBy('name')->paginate(15),
+            'labs' => Lab::visibleTo($request->user())->with(['supervisor', 'department'])->withCount(['devices', 'technicians' => fn ($query) => $query->whereColumn('users.manager_id', 'labs.supervisor_id')])->orderBy('name')->paginate(15),
         ]);
     }
 
@@ -44,9 +45,9 @@ class LabController extends Controller
         Gate::authorize('view', $lab);
 
         return view('labs.show', [
-            'lab' => $lab->load('supervisor'),
+            'lab' => $lab->load(['supervisor', 'department']),
             'technicians' => $lab->technicians()->where('manager_id', $lab->supervisor_id ?? 0)->orderBy('name')->get(),
-            'devices' => $lab->devices()->with('lab')->withExists(['faults', 'maintenances'])->orderBy('name')->paginate(15),
+            'devices' => $lab->devices()->with('lab.department')->withExists(['faults', 'maintenances'])->orderBy('name')->paginate(15),
         ]);
     }
 
@@ -83,7 +84,7 @@ class LabController extends Controller
      * Get the supervisors (for admins only) and the technicians who may be assigned:
      * a supervisor's own, or for admins every technician who has a supervisor.
      *
-     * @return array{supervisors: Collection<int, User>|null, technicians: Collection<int, User>}
+     * @return array{supervisors: Collection<int, User>|null, departments: Collection<int, Department>|null, technicians: Collection<int, User>}
      */
     private function formOptions(User $actor): array
     {
@@ -92,6 +93,9 @@ class LabController extends Controller
         return [
             'supervisors' => $choosesSupervisor
                 ? User::withRole(UserRole::Supervisor)->orderBy('name')->get(['id', 'name'])
+                : null,
+            'departments' => $actor->can('assignDepartment', Lab::class)
+                ? Department::orderBy('name')->get(['id', 'name'])
                 : null,
             'technicians' => User::techniciansVisibleTo($actor)->whereNotNull('manager_id')->orderBy('name')->get(['id', 'name', 'manager_id']),
         ];

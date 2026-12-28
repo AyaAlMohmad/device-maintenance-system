@@ -2,17 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\SummarizeReadiness;
 use App\Enums\CalibrationResult;
 use App\Enums\DeviceStatus;
+use App\Enums\FaultReportType;
 use App\Enums\FaultSeverity;
 use App\Enums\MaintenanceStatus;
 use App\Enums\MaintenanceType;
+use App\Models\Department;
 use App\Models\Device;
 use App\Models\Fault;
 use App\Models\Maintenance;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ReportController extends Controller
@@ -20,11 +24,15 @@ class ReportController extends Controller
     /**
      * Summarize devices, faults, maintenance, calibration and costs for the `from`/`to` period (default: the last 12 months).
      */
-    public function index(Request $request): View
+    public function index(Request $request, SummarizeReadiness $summarizeReadiness): View
     {
         Gate::authorize('viewReports', Maintenance::class);
 
+        $user = $request->user();
+        $departments = Department::visibleTo($user)->orderBy('name')->get(['id', 'name']);
+
         $filters = $request->validate([
+            'department_id' => ['nullable', 'integer', Rule::in($departments->modelKeys())],
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
         ]);
@@ -32,24 +40,32 @@ class ReportController extends Controller
         $to = ($filters['to'] ?? null) ? today()->parse($filters['to']) : today();
         $from = ($filters['from'] ?? null) ? today()->parse($filters['from']) : $to->copy()->subYear();
 
-        $user = $request->user();
+        $departmentId = $filters['department_id'] ?? null;
+        $devices = fn () => Device::visibleTo($user)->inDepartment($departmentId);
+        $ofDepartment = fn (Builder $query) => $query->when($departmentId, fn (Builder $query) => $query->whereHas('device', fn (Builder $query) => $query->inDepartment($departmentId)));
         $completedMaintenances = fn () => Maintenance::visibleTo($user)
+            ->where($ofDepartment)
             ->where('status', MaintenanceStatus::Completed)
             ->whereDate('completed_at', '>=', $from)
             ->whereDate('completed_at', '<=', $to);
 
         $inPeriod = fn (Builder $query) => $query->whereDate('created_at', '>=', $from)->whereDate('created_at', '<=', $to);
-        $faults = fn () => Fault::visibleTo($user)->where($inPeriod);
+        $faults = fn () => Fault::visibleTo($user)->where($ofDepartment)->where($inPeriod);
+        $readiness = $summarizeReadiness->handle($devices());
         $visibleInPeriod = fn (Builder $query) => $inPeriod($query)->visibleTo($user);
 
         return view('reports.index', [
-            'filters' => ['from' => $from->toDateString(), 'to' => $to->toDateString()],
-            'devicesByStatus' => $this->countBy(Device::visibleTo($user), 'status', DeviceStatus::cases()),
+            'filters' => ['from' => $from->toDateString(), 'to' => $to->toDateString(), ...($departmentId ? ['department_id' => (int) $departmentId] : [])],
+            'departments' => $departments,
+            'readinessByDepartment' => $readiness['departments'],
+            'readinessByLab' => $readiness['labs'],
+            'openReplacementReports' => Fault::visibleTo($user)->where($ofDepartment)->open()->where('report_type', FaultReportType::ReplacementNeeded)->count(),
+            'devicesByStatus' => $this->countBy($devices(), 'status', DeviceStatus::cases()),
             'faultsBySeverity' => $this->countBy($faults(), 'severity', FaultSeverity::cases()),
             'faultsByType' => $faults()->with('faultType:id,name')->get()
                 ->countBy(fn (Fault $fault): string => $fault->faultType->name)
                 ->sortDesc(),
-            'mostFaultyDevices' => Device::visibleTo($user)
+            'mostFaultyDevices' => $devices()
                 ->whereHas('faults', $visibleInPeriod)
                 ->withCount(['faults' => $visibleInPeriod])
                 ->with('lab:id,name')
@@ -71,7 +87,7 @@ class ReportController extends Controller
                 'result',
                 CalibrationResult::cases(),
             ),
-            'devicesNearingEndOfLife' => Device::visibleTo($user)->nearingEndOfLife()->with('lab:id,name')->orderBy('retires_on')->get(),
+            'devicesNearingEndOfLife' => $devices()->nearingEndOfLife()->with('lab:id,name')->orderBy('retires_on')->get(),
         ]);
     }
 

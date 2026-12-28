@@ -10,6 +10,17 @@
     <input type="text" name="location" value="{{ old('location', $lab?->location) }}" maxlength="255">
     <x-field-error field="location" />
   </label>
+  @can('assignDepartment', App\Models\Lab::class)
+    <label>{{ __('ui.fields.department') }}
+      <select name="department_id">
+        <option value="">{{ __('ui.common.choose') }}</option>
+        @foreach ($departments as $department)
+          <option value="{{ $department->id }}" @selected(old('department_id', $lab?->department_id) == $department->id)>{{ $department->name }}</option>
+        @endforeach
+      </select>
+      <x-field-error field="department_id" />
+    </label>
+  @endcan
   @can('assignSupervisor', App\Models\Lab::class)
     <label>{{ __('ui.fields.supervisor') }}
       <select name="supervisor_id" data-manager-select>

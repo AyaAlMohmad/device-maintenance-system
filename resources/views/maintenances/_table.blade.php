@@ -10,6 +10,9 @@
           <th>{{ __('ui.fields.device') }}</th>
         @endunless
         <th>{{ __('ui.fields.type') }}</th>
+        @if ($hideDevice)
+          <th>{{ __('ui.fields.spare_parts') }}</th>
+        @endif
         <th>{{ __('ui.fields.technician') }}</th>
         <th>{{ __('ui.fields.scheduled_date') }}</th>
         <th>{{ __('ui.fields.completed_at') }}</th>
@@ -26,6 +29,9 @@
             <td><x-device-link :device="$maintenance->device" /><br><small>{{ $maintenance->device->lab->name }}</small></td>
           @endunless
           <td>{{ $maintenance->type->label() }}</td>
+          @if ($hideDevice)
+            <td>{{ $maintenance->spare_parts ?? __('ui.common.none') }}</td>
+          @endif
           <td>{{ $maintenance->technician?->name ?? __('ui.common.unassigned') }}</td>
           <td>{{ $maintenance->scheduled_date->toDateString() }}</td>
           <td><x-datetime :value="$maintenance->completed_at" format="Y-m-d" /></td>

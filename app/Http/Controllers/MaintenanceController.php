@@ -9,6 +9,7 @@ use App\Enums\MaintenanceStatus;
 use App\Enums\MaintenanceType;
 use App\Http\Requests\MaintenanceRequest;
 use App\Models\Device;
+use App\Models\Fault;
 use App\Models\Maintenance;
 use App\Models\User;
 use App\Notifications\EventNotifier;
@@ -83,9 +84,13 @@ class MaintenanceController extends Controller
         Gate::authorize('create', Maintenance::class);
 
         $options = $this->formOptions($request->user());
+        $deviceId = $options['devices']->find($request->integer('device_id'))?->id;
 
         return view('maintenances.create', [
-            'selectedDeviceId' => $options['devices']->find($request->integer('device_id'))?->id,
+            'selectedDeviceId' => $deviceId,
+            'linkedFault' => $deviceId === null
+                ? null
+                : Fault::visibleTo($request->user())->where('device_id', $deviceId)->find($request->integer('fault_id')),
             ...$options,
         ]);
     }
@@ -106,7 +111,7 @@ class MaintenanceController extends Controller
         Gate::authorize('view', $maintenance);
 
         return view('maintenances.show', [
-            'maintenance' => $maintenance->load(['device.lab', 'technician', 'comments.user']),
+            'maintenance' => $maintenance->load(['device.lab', 'technician', 'fault.device', 'comments.user']),
         ]);
     }
 
